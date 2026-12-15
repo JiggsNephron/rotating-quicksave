@@ -170,10 +170,10 @@ pub fn slot_metadata(slot:u8)->SlotMetadata {
     static OBSERVED:AtomicI32=AtomicI32::new(-99);
     #[test] fn zeroed_empty_records_are_not_protected_by_the_old_flag_check() {
         let empty=vec![0;gd::SAVE_SLOT_STRIDE as usize];
-        assert_eq!(empty[gd::SAVE_SLOT_EMPTY_OFF as usize],0);
+        assert_eq!(empty[0xc4],0);
         assert_eq!(classify_metadata(Some(&empty)),SlotMetadata::Empty);
         let mut occupied=empty.clone(); occupied[0x8c]=b'1';
-        assert_eq!(occupied[gd::SAVE_SLOT_EMPTY_OFF as usize],0);
+        assert_eq!(occupied[0xc4],0);
         assert_eq!(classify_metadata(Some(&occupied)),SlotMetadata::NonEmpty);
         assert_eq!(classify_metadata(None),SlotMetadata::Unavailable);
         assert_eq!(classify_metadata(Some(&empty[..4])),SlotMetadata::Unavailable);

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.8
+
+- Removed unused metadata, Windows bindings and script-bridge helpers.
+- Save rotation, labels and configuration behave as before.
+
 ## v0.1.7 — first public release
 
 - F6 quicksave and optional timed autosave using the game's own story-save routine.

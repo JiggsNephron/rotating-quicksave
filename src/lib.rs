@@ -1,6 +1,6 @@
 // GPL-3.0-or-later. Includes unb1nd-fixes bridge and memory helpers; see NOTICE.md.
-#![allow(dead_code)]
-mod config; mod engine; mod gd; mod hook; mod log; mod mem; mod names; mod patches; mod pool; mod scriptthread; mod sound; mod startup; mod storage; mod win32;
+
+mod config; mod engine; mod gd; mod hook; mod log; mod mem; mod names; mod pool; mod scriptthread; mod sound; mod startup; mod storage; mod win32;
 use std::{ffi::c_void, path::PathBuf, sync::atomic::Ordering::*, time::{Duration,Instant}};
 use win32::*;
 

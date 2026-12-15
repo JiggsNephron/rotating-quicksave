@@ -1,270 +1,34 @@
-# Build 1.0.2.1 public metadata (tab-separated: kind, name, value, note).
-# No proprietary files, binaries, or dumps are included in this repository.
+# Build 1.0.2.1 save-mod metadata (kind, name, value, note).
+# No proprietary files, binaries, or dumps are included.
 
-# --- Build identity ---
 num	CODEVIEW_AGE	1	PE CodeView header (build 1.0.2.1)
 num	SIZE_OF_IMAGE	0x0b06_d000	PE OptionalHeader SizeOfImage (build 1.0.2.1)
 bytes	CODEVIEW_GUID	ba 12 69 2a 4f eb 7f 42 4c 4c 44 20 50 44 42 2e	PE CodeView header (build 1.0.2.1)
-
-# --- Verified handler prologues ---
 bytes	PLAYER_PED_ID_HANDLER_CODE	56 57 53 48 83 ec 30 83	PLAYER_PED_ID handler prologue (build 1.0.2.1)
-bytes	AUDIO_SUBMIX_SET_OUTPUT_VOLUMES_CODE	41 57 41 56 41 55 41 54 56 57 55 53 48 83 ec 38	audio submix output volume setter prologue (build 1.0.2.1)
-bytes	AUDIO_SET_VAR_CODE	4c 63 81 d0 00 00 00 4d 85 c0 74 28 4e 8d 0c c5 00 00 00 00	audio global variable setter prologue (build 1.0.2.1)
-bytes	AUDIO_FIND_SONG_TEXT_CODE	56 48 83 ec 50 48 8b 01 48 8b 49 08 48 89 44 24 28	radio wheel song/artist text query prologue (build 1.0.2.1)
 bytes	STORY_AUTOSAVE_REQ_CODE	48 83 ec 28 e8 d7 ff ff ff 84 c0 75 07 31 c0 48	story autosave request prologue (build 1.0.2.1)
 bytes	BEGIN_SAVE_WRAPPER_CODE	56 57 48 83 ec 28 85 c9 79 26 48 8b 05 ff b9 21	story save slot wrapper prologue (build 1.0.2.1)
 bytes	BEGIN_SAVE_INNER_CODE	48 83 ec 28 31 c0 89 15 44 4a 01 05 85 c9 ba 0f	story save begin inner prologue (build 1.0.2.1)
-bytes	SAVE_ENUMERATE_REQ_CODE	48 83 ec 28 83 3d 9d 6e ff 04 00 75 29 83 3d e4	save slot enumerate request prologue (build 1.0.2.1)
 bytes	FORMAT_SLOT_TITLE_CODE	41 56 56 57 53 48 83 ec 48 c5 f8 29 74 24 30	save slot UI display title formatter prologue (build 1.0.2.1)
-bytes	START_LOAD_SAVE_CODE	56 57 53 48 83 ec 20 83 3d e6 a0 55 07 00 75 28	savegame load start helper prologue (build 1.0.2.1)
-
-# --- Audio constants ---
-num	AUDIO_MEDIA_VAR_HASH	0xc63ceff9	global audio media/radio attenuation variable hash
-
-# --- Radio panel & HUD state constants (build 1.0.2.1) ---
-num	RADIO_PANEL_CONTROL_HASH	0x69cf4b1f	radio panel right-stick control hash (active strictly while radio panel is open)
-num	HUD_QUICK_SELECT_HASH	0x2c790e9c	HUD quick-select wheel component hash
-num	HUD_PAUSE_MENU_HASH	0x01c46ad2	HUD pause menu component hash
-num	HUD_SHOP_MENU_HASH	0x4ce02008	HUD shop menu component hash
-
-# --- Addresses (RVAs from image base) ---
-addr	LOCAL_PLAYER	0xab56e38	local player pointer
-addr	SCRIPT_THREADS	0x9df7858	script thread table
-addr	SCRIPT_THREAD_COUNT	0x9df7860	script thread count
-addr	ENTITY_TO_SCRIPT_HANDLE	0x2a6520	entity to script handle
-addr	CLEAR_WANTED	0x3eb8530	clear wanted helper
-addr	SET_WANTED_LEVEL	0x2367480	set wanted level helper
-addr	SET_MAX_WANTED	0x582f080	set max wanted helper
-addr	MAX_LEVEL_GLOBAL	0xa0206cc	max wanted level global
-addr	WANTED_COMPONENT	0xd01e10	ped law component lookup
-addr	CLOCK_SET_TIME	0x1ab9b20	clock set time helper
-addr	GROUND_PROBE	0x19afe80	ground Z probe helper
-addr	HEIGHTMAP_HEIGHT	0x4e78810	heightmap query helper
-addr	ERASE_REQUEST	0x19d0a70	state request erase helper
-addr	INPUT_LISTS	0xab778d0	input request lists
-addr	MINIMAP_MGR	0x74fc260	minimap manager singleton pointer
-addr	AUDIO_SUBMIX_SET_OUTPUT_VOLUMES	0x4eede30	audio submix output volume setter
-addr	AUDIO_MIXER_PTR	0xa924088	audio mixer singleton pointer
-addr	RADIO_AUDIO_ENTITY	0xaa282e0	radio audio entity singleton
-addr	AUDIO_SET_VAR	0x5320c60	audio global variable setter
-addr	AUDIO_VAR_SET_PTR	0x9e25dc0	global audio variable set pointer
-addr	AUDIO_FIND_SONG_TEXT	0x4c0bbd0	radio wheel song text lookup (polled while wheel is open)
-addr	AUDIO_FIND_ARTIST_TEXT	0x4c0bd00	radio wheel artist text lookup (fallback wheel poll)
 addr	STORY_AUTOSAVE_CAN_QUEUE	0x28bb4e0	story autosave queue readiness check
 addr	STORY_AUTOSAVE_REQ	0x28bb500	story autosave request entry
-addr	STORY_AUTOSAVE_INIT_OP	0x28bb540	story autosave queued op initializer
-addr	STORY_SAVE_OP_PTR	0x78b2680	global story save queued op pointer
-addr	SAVE_QUEUE_PUSH	0x58e20f0	savegame operation queue push
-addr	SAVE_ENUMERATE_REQ	0x28bb970	savegame slot list enumerate trigger
 addr	BEGIN_SAVE_WRAPPER	0x28b82d0	story save begin wrapper (checks autosave setting if slot < 0)
 addr	BEGIN_SAVE_INNER	0x28b8330	story save begin inner (targets slot 0..14 or 15 if < 0)
 addr	SAVE_STATE_ACTIVE	0x78ccd78	active story save state dword
 addr	SAVE_OP_CODE	0x9df77c4	active savegame operation code dword
-addr	AUTOSAVE_PROFILE_PTR	0xaad3ce0	profile settings pointer checked for built-in autosave toggle
 addr	SAVE_SLOT_ARRAY	0x78b71d0	savegame slot metadata array (16 slots)
-addr	CURRENT_SAVE_FILENAME	0x78b4880	current active save container name buffer (SARC00XX)
 addr	FORMAT_SLOT_TITLE	0x2896da0	save slot UI display title formatter (writes 128-byte UTF-8 title at slot+0x0C)
-addr	START_LOAD_SAVE	0x289d6d0	savegame load start entry (called on boot autoload and Pause Load Game)
-addr	SET_SLOT_NAME_FN	0x289e0e0	sets current save/load filename SARC00XX and active slot
-addr	KICK_LOAD_SAVE_FN	0x289e120	starts async savegame load state machine
 addr	LOAD_STATE_ACTIVE	0x78cb670	active savegame load state dword
-addr	UI_HUD_MGR	0x999abd8	HUD manager singleton pointer
-addr	HUD_STD_STATE_VFN	0x4df8430	standard HUD component state vtable entry (+0x28)
-addr	INPUT_CONTROLS_COUNT	0xab77bd4	input control array header (count u32 + ptr u64)
-addr	INPUT_SOURCES_CAP	0xab77e80	input source group map header (groups u32 + ptr u64)
-
-# --- Structure offsets ---
-off	SCRIPT_THREAD_PROGRAM	0x270	script thread program pointer
-off	SCRIPT_PROGRAM_NAME	0x10	script program hash
-off	SCRIPT_PROGRAM_CODE	0xE8	script program code pointer
-off	SCRIPT_PROGRAM_CODE_LEN	0xF8	script program code length
-off	SCRIPT_PROGRAM_MODULES	0x148	script program import table
-off	SCRIPT_PROGRAM_MODULE_COUNT	0x144	script program import count
-off	SCRIPT_MODULE_ENTRY_SIZE	24	script program import stride
-off	MINIMAP_SHOW_OVERRIDE	0x488	minimap show override flag
-off	RADIO_SUBMIX_IDS_OFF	0xbec8	radio submix id table offset (32 x i16)
-off	AUDIO_SUBMIX_STRIDE	0x820	audio submix entry stride
 off	SAVE_SLOT_STRIDE	0xc8	savegame slot metadata entry stride
-off	SAVE_SLOT_FILENAME_OFF	0x8c	savegame slot filename offset
-off	SAVE_SLOT_EMPTY_OFF	0xc4	savegame slot empty/invalid flag offset (1 = empty, 0 = occupied)
-
-# --- Script command hashes (build 1.0.2.1) ---
-hash	ARE_WITNESSES_ACTIVE	0xd7790b74961e7e88	script command
-hash	CANCEL_ALL_POLICE_REPORTS	0x898f4e904b06f050	script command
-hash	CLEAR_CAM_BOOL_OVERRIDE	0x11563e280405c143	script command
-hash	CLEAR_FOCUS	0x1b6c104179335083	script command
-hash	CLEAR_GAMEPLAY_CAM_SCRIPT_STATE	0x94c7b901d0d198cd	script command
-hash	CLEAR_OVERRIDE_WEATHER	0x9001c33c7f5c670e	script command
-hash	CLEAR_PED_TASKS	0xe9500d321e10c3ed	script command
-hash	CLEAR_PLAYER_WANTED_LEVEL	0x6d738559b1b46693	script command
-hash	CLEAR_WEATHER_TYPE_PERSIST	0xece1b51627a201a3	script command
-hash	DELETE_INCIDENT	0x9551f511a302f0f2	script command
-hash	DESTROY_CAM	0x2802aebab1981f49	script command
-hash	DOES_CAM_EXIST	0x89b028fbeac52ba8	script command
-hash	FORCE_VIEW_FLAG	0x1e41d470fa1c2965	script command
-hash	FREEZE_ENTITY_POSITION	0x294e68ab82610485	script command
-hash	GET_CLOCK_HOURS	0x3d4e6e6637d30df7	script command
-hash	GET_CLOCK_MINUTES	0x47dc2440b1e9ddce	script command
-hash	GET_CURRENT_PLAYER_ID	0x726ffb7950d1eb82	script command
-hash	GET_ENTITY_COORDS	0x6c660bb25792a0f9	script command
-hash	GET_GROUND_Z_AND_NORMAL	0x9ce61954d5d63565	script command
 hash	GET_ID_OF_THIS_THREAD	0x9410969faaada3cb	script command
-hash	GET_INTERIOR_FROM_ENTITY	0xa89b909e4be89767	script command
-hash	GET_MS_PER_GAME_MINUTE	0x9afe13ad1b3472ed	script command
-hash	GET_PLAYER_INDEX	0x26a8372bb81c7a4f	script command
-hash	GET_PLAYER_WANTED_LEVEL	0xf6740262543acd06	script command
-hash	GET_VEHICLE_PED_IS_USING	0xe5d157829f6b52fe	script command
-hash	IS_CAM_RENDERING	0x3ac92c60bbea0759	script command
 hash	IS_CUTSCENE_PLAYING	0x5729033625eda6f2	script command
-hash	IS_ENTITY_VISIBLE	0x805bfb3500369134	script command
-hash	IS_FIRST_PERSON_CAMERA_ACTIVE	0xe391f2ac5db3e2cb	script command
-hash	_SET_VIEW_MODE_FIRST_PERSON	0xf800dcff50a3ec2b	script command
-hash	IS_IN_GAMEPLAY_CAM_VIEW_MODE	0xbcec04005ea61048	script command
-hash	IS_INCIDENT_VALID	0x2beddb95c60d4e45	script command
-hash	IS_LAW_INCIDENT_ACTIVE	0xea75345552bfe39c	script command
 hash	IS_PED_DEAD_OR_DYING	0x7736afc7cce82124	script command
-hash	IS_PED_IN_ANY_VEHICLE	0xe2da35f466854298	script command
 hash	IS_SCREEN_FADED_OUT	0x20d007b80ab8d37f	script command
-hash	IS_STUNT_JUMP_IN_PROGRESS	0xdf426314dcd4b02a	script command
-hash	OVERRIDE_LODSCALE_THIS_FRAME	0x903d65451cca559a	script command
-hash	PAUSE_CLOCK	0x6d40c881b2e5a6f3	script command
 hash	PLAYER_PED_ID	0x6471f11ff69d8a77	script command
-hash	REMOVE_CONTROL_REQUEST	0xb02b860c01d73770	script command
-hash	RENDER_SCRIPT_CAMS	0x1b6bd1b0ccd7ee98	script command
-hash	RESET_MS_PER_GAME_MINUTE	0xd20e6baf34f4cf18	script command
-hash	RESET_WANTED_LEVEL_DIFFICULTY	0x7174f351f9d2eb0e	script command
-hash	SCRIPT_CONTROLLED_VIEW	0x4a6b5cccefa7811a	script command
-hash	SET_CAM_ACTIVE	0x9ec7ff3778d6a435	script command
-hash	SET_CLOCK_TIME	0x04d21127c5ad3a60	script command
-hash	SET_ENTITY_COLLISION	0xf6bac47309907df6	script command
-hash	SET_ENTITY_COORDS	0xf9f5fd94f97bc258	script command
-hash	SET_ENTITY_VISIBLE	0x37b27ed0e86b4b03	script command
-hash	SET_GAMEPLAY_CAM_BASE_VIEW_MODE	0x9a7ee6a1d6661ad0	script command
-hash	SET_MAX_WANTED_LEVEL	0x11dc91e6d75b42d3	script command
 hash	SET_MISSION_FLAG	0x37a6a63fe57fa549	script command
-hash	SET_STUNT_JUMPS_CAN_TRIGGER	0x58b086dfd377a745	script command
-hash	SET_WANTED_LEVEL_FOR_PED	0x88c97e5e37d82c5f	script command
-hash	SET_WEATHER_TYPE	0x01f6a4a5a6e8b0e5	script command
-hash	SET_WEATHER_TYPE_FROZEN	0x247eeb5028b53208	script command
-hash	_CLEAR_PED_CRIMES_FOR_FACTION	0xd2e370f78b14a944	script command
-hash	_CLEAR_PED_LAW_RECORDS_FOR_FACTION	0xa69a47ff7face4e7	script command
-hash	_DISCARD_CRIMES_OF_PED	0x26c0fed09e467c98	script command
-hash	_GET_FACTION_STANDING_FOR_ENTITY	0x1df6322485c715f2	script command
-hash	_GET_LAW_FACTION_OF_PED	0x9ab9ea8a6f0865ec	script command
-hash	_GET_WANTED_INCIDENT_FOR_PED	0xc6083b9eaaa46238	script command
-hash	_HAS_ENTITY_CRIMES_FOR_FACTION_TYPE	0x15fa506ff1ba23ff	script command
-hash	_ARE_ANY_LAW_PEDS_AWARE_OF_PED	0xccde4ed762a365a5	script command
-hash	_GET_IS_PED_SPOTTED_BY_LAW	0xef280e0ed5dff234	script command
-hash	_GET_NUM_LAW_PURSUERS	0x6cd3654a4ea32d06	script command
-hash	_GET_TIME_SINCE_LAST_SEEN_BY_LAW	0xe206f7aa8e825dd7	script command
-hash	_END_LAW_RESPONSE_FOR_PED	0x9016459c981ff906	script command
-hash	_ABSOLVE_PED_CRIMES	0x86c2f731ea528e4d	script command
-hash	_ABSOLVE_PED_FROM_WITNESSES	0x18c604751d80ce34	script command
-hash	_ABSOLVE_PED_RECOGNITION	0x765eeacc6cbcdd50	script command
-hash	_CLEAR_CRIME_RECORD_FOR_PED	0xde5e897c76041647	script command
-hash	_CLEAR_PED_LAW_JURISDICTION	0x0e31a388b1913533	script command
-hash	_GET_LAW_PED_THAT_LAST_SAW_PED	0xf956e9f9c834ccda	script command
-hash	_INITIATE_SCREEN_FADE_OUT	0xf9d89f596fc8a650	script command
-hash	_REVOKE_SCREEN_FADE_OUT	0x4ceedcc24aa10604	script command
-hash	_GET_PLAYER_CHARACTER_SWAP_ACTIVE	0xdddb538e4c474272	script command
-hash	_SET_PED_SWAP_ACTIVE	0xa57d0a7c46c570f5	script command
-hash	_IS_PED_MOBILE_PHONE_ACTIVE	0x7030af245d52aa90	script command
-hash	_IS_CELL_CAM_ACTIVE_FOR_PED	0xe2eb7e2eb1b8ba6c	script command
-hash	_EXIT_CELL_CAM_FOR_PED	0x63f2cfdeda1dc8d3	script command
-hash	_CLEAR_MOBILE_PHONE_FILTER_FOR_PED	0x9969daa0ef7b46f3	script command
 hash	_IS_AUTO_SAVE_PENDING	0xcaf5a18e7a234107	script command
 hash	_IS_AUTOSAVE_QUEUED	0x0f62045b14d3b3b1	script command
-hash	_REQUEST_AUTO_SAVE	0x84760ffbba83e5af	script command
-hash	_CLEAR_ACTIVE_STUNT_JUMP	0xf5035a70634ed585	script command
-hash	_SET_VEHICLE_DEFORMATION_SCALE	0x900563b76b45fef7	script command
-hash	GET_ENTITY_SPEED	0x5acc207e04945aef	script command
-hash	GET_FRAME_COUNT	0x030eff3e882056a7	script command
-hash	GET_FRAME_TIME	0xeb31c3c7a18dfdd6	script command
 hash	IS_LOAD_SCENE_ACTIVE	0x3888a0d530ba20af	script command
-hash	IS_LOAD_SCENE_LOADED	0xa3f8f868f6f608e4	script command
-hash	CLEAR_HD_AREA	0xb1ad8d7227c4ddbc	script command
-hash	LOAD_SCENE_STOP	0x63c1863ca574fee6	script command
-hash	_IS_FOCUS_SET	0x81bf65ac657cd72e	script command
-hash	_CLEAR_OVERRIDE_HIGH_SPEED_STREAMING	0x3dfffd21cff3ea1e	script command
-hash	_IS_MINIMAP_READY	0xfc24fc11f934cd75	script command
-hash	_SET_SHOW_MINIMAP_OVERRIDE	0xa1ea197b49682366	script command
-hash	BUSYSPINNER_IS_ON	0x209ec5de7dc4084e	script command
-hash	BUSYSPINNER_OFF	0xf157b2f9a70bbe46	script command
 hash	_GET_PAUSE_STATE_FLAGS	0x720e1feeb8c2f549	script command
-hash	SET_TIME_SCALE	0xaf7ab7a9697d509f	script command
-hash	_GET_SCRIPT_TIME_SCALE	0xac6fa54338a21472	script command
-hash	_RESET_TIME_SCALE_EFFECTS	0xe682dacd61620579	script command
-hash	_UNLOCK_TIME_SCALE	0x5de8427dffaff878	script command
-hash	CLEAR_TIMECYCLE_MODIFIER	0x29cb6e04f1c0b50d	script command
-hash	SET_TIMECYCLE_MODIFIER_STRENGTH	0x3ab3c0c80248b363	script command
-hash	ANIMPOSTFX_STOP_ALL	0xb39b02de99a9f5f2	script command
-hash	STOP_GAMEPLAY_CAM_SHAKING	0x6f049a061f21bc2d	script command
-hash	SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME	0x03d84ecc9f9c8b14	script command
-hash	SET_PED_DENSITY_MULTIPLIER_THIS_FRAME	0x20e10293d13add21	script command
-hash	SET_SCENARIO_PED_DENSITY_MULTIPLIER_THIS_FRAME	0x5e3fc76785aa9ebc	script command
-hash	_SET_ENTITY_RADIO_VOLUME	0x3abe57d595f9ad3f	script command
-hash	_GET_ENTITY_RADIO_LOUDNESS	0x93d7d93c96518e53	script command
-hash	_TURN_LOCAL_PLAYER_RADIO_OFF	0x40aab1ccd2216464	script command
-hash	_GET_LOCAL_PLAYER_RADIO_IS_ON	0x5b3f2fc4b516fabc	script command
-hash	SET_PED_MAX_MOVE_BLEND_RATIO	0xbd882d146bfe0d2d	script command
-hash	_CLEAR_PED_MAX_MOVE_BLEND_RATIO	0x213b0a1d34b279b2	script command
-hash	SET_PED_MIN_MOVE_BLEND_RATIO	0x966c42a658e1b4e8	script command
-hash	_CLEAR_PED_MIN_MOVE_BLEND_RATIO	0xe15fc0e50d632a34	script command
-hash	SET_PED_MOVE_RATE_OVERRIDE	0x5af5c62ef7a407f0	script command
-hash	_CLEAR_PED_MOVE_RATE_OVERRIDE	0xa61f8f084be6748a	script command
-hash	_GET_PARTNER_PED	0xda47d31e9be29968	script command
-hash	_SET_BLOCK_EVENTS_FOR_BUDDY_PEDS	0xc753288c9b024633	script command
-hash	SET_ENTITY_NO_COLLISION_ENTITY	0x7ddc3c721fc840f9	script command
-hash	ADD_TO_CLOCK_TIME	0x88fe2cc95483dae3	script command
-hash	SET_VEHICLE_ENGINE_ON	0x3465d18749b305eb	script command
-hash	_SET_VEHICLE_LIGHTS_FORCED_OFF	0xd5cb7cbd91099b78	script command
-hash	GET_ENTITY_HEALTH	0x158c3f087dc97878	script command
-hash	GET_ENTITY_MAX_HEALTH	0x92e8f3c3ea28a89f	script command
-hash	SET_ENTITY_HEALTH	0x742054ea53d89812	script command
-hash	_RESTORE_PED_STAMINA	0x76405de098a97f2f	script command
-hash	CLEAR_PED_ENV_DIRT	0x597bad5a9a7a26aa	script command
-hash	_CLEAR_PED_SWEAT	0xebd9415696accf5c	script command
-hash	SET_PLAYER_CONTROL	0xd9ee36d7a7d55161	script command
-hash	DISABLE_PLAYER_FIRING	0x2a060376d68f6d60	script command
-hash	CLEAR_AREA	0x15882a4ec477d569	script command
-hash	CLEAR_AREA_OF_PEDS	0x13ef4b1e67ae2185	script command
 hash	_IS_SAVE_IN_PROGRESS	0xf5b05e48c919637e	script command
 hash	_SAVEGAME_IS_LOAD_PENDING	0x91c7dc428878e14f	script command
-hash	GET_ENTITY_HEADING	0x91d0aaf83dcf226a	script command
-hash	SET_ENTITY_HEADING	0xba3b9ae430d463f9	script command
-hash	_RESET_GAMEPLAY_CAM_HEADING	0x4afc387aa4203167	script command
-hash	IS_SCREEN_FADED_IN	0x0430b50dc8065bd9	script command
 hash	IS_SCREEN_FADING_IN	0x005d10dbf313339c	script command
-hash	LOAD_SCENE_START_SPHERE	0x40d0e830aec0755a	script command
-hash	GET_ENTITY_MODEL	0x6def2c9a2589560c	script command
-hash	GET_PLAYERS_LAST_VEHICLE	0xf4f4e615d069188d	script command
-hash	_GET_LAST_VEHICLE_PED_WAS_USING	0x1baf6545a8d34cfd	script command
-hash	GET_CLOSEST_VEHICLE	0xc9bae7e4ad0ba2fc	script command
-hash	_GET_DRIVER_SEAT_INDEX	0x6cab093019d8ab2f	script command
-hash	SET_PED_INTO_VEHICLE	0x61e3f9c208a4f29d	script command
-hash	SET_VEHICLE_FORWARD_SPEED	0x60ed09180606d50b	script command
-hash	SET_VEHICLE_ON_GROUND_PROPERLY	0xfe1f80ad8d9cccda	script command
-hash	CLEAR_PED_TASKS_IMMEDIATELY	0x834cdf67555cb075	script command
-hash	GET_CLOCK_SECONDS	0x9d4a0f7f49efe541	script command
-hash	GET_PREV_WEATHER_TYPE_HASH_NAME	0x4358cd16b414bd51	script command
-hash	GET_ENTITY_ROTATION	0x3cd34b701f635079	script command
-hash	SET_ENTITY_ROTATION	0x0121bbe16337ceb2	script command
-hash	GET_IS_VEHICLE_ENGINE_RUNNING	0xd33613cfe552cf8a	script command
-hash	GET_PED_IN_VEHICLE_SEAT	0x8f49ac9944bf22dd	script command
-hash	GET_VEHICLE_DIRT_LEVEL	0x08dec77710f86aaa	script command
-hash	SET_VEHICLE_DIRT_LEVEL	0x116ea2f58a73cb9f	script command
-hash	GET_VEHICLE_ENGINE_HEALTH	0xbc4ddf7e6f240053	script command
-hash	SET_VEHICLE_ENGINE_HEALTH	0x74b9ab107423a466	script command
-hash	_GET_PLAYER_RADIO_STATION_HASH	0x0329d4db2fc4c2d5	script command
-hash	_CHANGE_ENTITY_RADIO_STATION	0xbb4785ff35f169d8	script command
-hash	GET_GAMEPLAY_CAM_RELATIVE_HEADING	0xfb7667553b540ac9	script command
-hash	GET_GAMEPLAY_CAM_RELATIVE_PITCH	0x57fc07d866552144	script command
-hash	_CAM_SET_GAMEPLAY_RELATIVE_HEADING_AND_PITCH	0x9de5429c2d9ab686	script command
-hash	IS_VEHICLE_STOLEN	0x14e9193cddcca2cf	script command
-hash	IS_VEHICLE_ALARM_ACTIVATED	0xbadba0a62170658b	script command
-hash	REMOVE_PED_FROM_GROUP	0x04eb943d128bff80	script command
-hash	_BUDDY_REMOVE_PED	0x8453f121b238cb53	script command
-hash	_CLEAR_BUDDY_BLIP	0xab23d30a68850fa4	script command
-hash	_ARE_BOTH_PEDS_IN_SAME_BUDDY_GROUP	0xab7822dc01a10f2d	script command
-hash	_SET_ENABLE_BUDDY_MODE	0xbf113fa5b6cef325	script command
-hash	GET_CLOSEST_PED	0x58807e9b3cc54789	script command

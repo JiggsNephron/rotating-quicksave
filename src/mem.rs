@@ -9,7 +9,6 @@ use std::mem::{size_of, size_of_val, zeroed};
 #[derive(Clone, Copy, Debug)]
 pub struct GameImage {
     pub base: u64,
-    pub size_of_image: u32,
 }
 
 pub fn ptr_ok(addr: u64) -> bool {
@@ -110,10 +109,7 @@ fn matches_supported_build(base: u64) -> Option<GameImage> {
         && guid == crate::gd::CODEVIEW_GUID
         && age == crate::gd::CODEVIEW_AGE
     {
-        return Some(GameImage {
-            base,
-            size_of_image: size,
-        });
+        return Some(GameImage { base });
     }
     None
 }
@@ -179,9 +175,9 @@ mod tests {
     use std::os::windows::ffi::OsStrExt;
 
     #[test]
-    #[ignore = "requires UNB1ND_TEST_IMAGE; maps the PE read-only without executing it"]
+    #[ignore = "requires QUICKSAVE_TEST_IMAGE; maps the PE read-only without executing it"]
     fn identifies_build_image_when_env_set() {
-        let Some(exe) = std::env::var_os("UNB1ND_TEST_IMAGE") else {
+        let Some(exe) = std::env::var_os("QUICKSAVE_TEST_IMAGE") else {
             return;
         };
         let wide: Vec<u16> = exe.encode_wide().chain([0]).collect();
@@ -192,39 +188,12 @@ mod tests {
                 LOAD_LIBRARY_AS_IMAGE_RESOURCE,
             )
         };
-        assert!(!h.is_null(), "failed to map UNB1ND_TEST_IMAGE");
+        assert!(!h.is_null(), "failed to map QUICKSAVE_TEST_IMAGE");
         let base = (h as u64) & !3;
         let img = matches_supported_build(base).expect("build 1.0.2.1 should match");
-        assert_eq!(img.size_of_image, crate::gd::SIZE_OF_IMAGE);
+        assert_eq!(pe_identity(img.base).unwrap().0, crate::gd::SIZE_OF_IMAGE);
         let (t0, t1) = text_range(base).expect(".text section should exist");
         assert!(t1 > t0);
-        let submix_code = read_bytes(
-            base + crate::gd::AUDIO_SUBMIX_SET_OUTPUT_VOLUMES,
-            crate::gd::AUDIO_SUBMIX_SET_OUTPUT_VOLUMES_CODE.len(),
-        )
-        .expect("audio submix prologue readable");
-        assert_eq!(
-            submix_code.as_slice(),
-            crate::gd::AUDIO_SUBMIX_SET_OUTPUT_VOLUMES_CODE
-        );
-        let varset_code = read_bytes(
-            base + crate::gd::AUDIO_SET_VAR,
-            crate::gd::AUDIO_SET_VAR_CODE.len(),
-        )
-        .expect("audio var setter prologue readable");
-        assert_eq!(varset_code.as_slice(), crate::gd::AUDIO_SET_VAR_CODE);
-        let song_code = read_bytes(
-            base + crate::gd::AUDIO_FIND_SONG_TEXT,
-            crate::gd::AUDIO_FIND_SONG_TEXT_CODE.len(),
-        )
-        .expect("radio wheel song text prologue readable");
-        assert_eq!(song_code.as_slice(), crate::gd::AUDIO_FIND_SONG_TEXT_CODE);
-        let artist_code = read_bytes(
-            base + crate::gd::AUDIO_FIND_ARTIST_TEXT,
-            crate::gd::AUDIO_FIND_SONG_TEXT_CODE.len(),
-        )
-        .expect("radio wheel artist text prologue readable");
-        assert_eq!(artist_code.as_slice(), crate::gd::AUDIO_FIND_SONG_TEXT_CODE);
         let story_save_code = read_bytes(
             base + crate::gd::STORY_AUTOSAVE_REQ,
             crate::gd::STORY_AUTOSAVE_REQ_CODE.len(),
@@ -243,24 +212,12 @@ mod tests {
         )
         .expect("begin save inner prologue readable");
         assert_eq!(begin_inner_code.as_slice(), crate::gd::BEGIN_SAVE_INNER_CODE);
-        let enum_code = read_bytes(
-            base + crate::gd::SAVE_ENUMERATE_REQ,
-            crate::gd::SAVE_ENUMERATE_REQ_CODE.len(),
-        )
-        .expect("save enumerate prologue readable");
-        assert_eq!(enum_code.as_slice(), crate::gd::SAVE_ENUMERATE_REQ_CODE);
         let title_code = read_bytes(
             base + crate::gd::FORMAT_SLOT_TITLE,
             crate::gd::FORMAT_SLOT_TITLE_CODE.len(),
         )
         .expect("format slot title prologue readable");
         assert_eq!(title_code.as_slice(), crate::gd::FORMAT_SLOT_TITLE_CODE);
-        let load_code = read_bytes(
-            base + crate::gd::START_LOAD_SAVE,
-            crate::gd::START_LOAD_SAVE_CODE.len(),
-        )
-        .expect("start load save prologue readable");
-        assert_eq!(load_code.as_slice(), crate::gd::START_LOAD_SAVE_CODE);
         unsafe { FreeLibrary(h) };
     }
 }

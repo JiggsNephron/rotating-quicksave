@@ -3,25 +3,19 @@
 use crate::log_msg;
 use crate::mem::{GameImage, read, read_bytes, text_range};
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock, mpsc};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 const EXPECT: u64 = u64::from_le_bytes(crate::gd::PLAYER_PED_ID_HANDLER_CODE);
 const PROLOGUE: [u8; 7] = [0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x30];
 
 static HANDLERS: OnceLock<HashMap<u64, u64>> = OnceLock::new();
-static GAME_BASE: AtomicU64 = AtomicU64::new(0);
-static HOOK_SITE: AtomicU64 = AtomicU64::new(0);
 static OPEN: AtomicBool = AtomicBool::new(false);
 static BUSY: AtomicBool = AtomicBool::new(false);
-static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
 static ELECTED_THREAD: AtomicU64 = AtomicU64::new(u64::MAX);
 static ELECTED_SEEN: Mutex<Option<Instant>> = Mutex::new(None);
 static TICK_COUNT: AtomicU64 = AtomicU64::new(0);
-
-type Job = Box<dyn FnOnce() + Send>;
-static QUEUE: Mutex<Vec<Job>> = Mutex::new(Vec::new());
 
 #[repr(C)]
 struct NativeCtx {
@@ -117,7 +111,6 @@ fn is_elected() -> bool {
 }
 
 extern "system" fn on_tick() {
-    IN_FLIGHT.fetch_add(1, Ordering::SeqCst);
     if OPEN.load(Ordering::SeqCst)
         && BUSY
             .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -126,19 +119,11 @@ extern "system" fn on_tick() {
         crate::guard("scriptthread::on_tick", || {
             if is_elected() {
                 TICK_COUNT.fetch_add(1, Ordering::Relaxed);
-                let jobs = QUEUE
-                    .try_lock()
-                    .map(|mut q| std::mem::take(&mut *q))
-                    .unwrap_or_default();
-                for job in jobs {
-                    job();
-                }
-                crate::patches::on_script_tick();
+                crate::engine::on_script_tick();
             }
         });
         BUSY.store(false, Ordering::SeqCst);
     }
-    IN_FLIGHT.fetch_sub(1, Ordering::SeqCst);
 }
 
 fn build_trampoline(back: u64) -> Vec<u8> {
@@ -168,7 +153,6 @@ fn build_trampoline(back: u64) -> Vec<u8> {
 }
 
 pub fn install(img: &GameImage) -> bool {
-    GAME_BASE.store(img.base, Ordering::SeqCst);
     let table = HANDLERS.get_or_init(|| scan_natives(img.base));
     let Some(&site) = table.get(&crate::gd::PLAYER_PED_ID) else {
         log_msg!(
@@ -178,7 +162,6 @@ pub fn install(img: &GameImage) -> bool {
         return false;
     };
     if crate::hook::install_trampoline(site, EXPECT, 2, build_trampoline) {
-        HOOK_SITE.store(site, Ordering::SeqCst);
         OPEN.store(true, Ordering::SeqCst);
         log_msg!(
             "scriptthread: {} commands bound, PLAYER_PED_ID hooked at {site:#x}",
@@ -194,37 +177,8 @@ pub fn install(img: &GameImage) -> bool {
     }
 }
 
-pub fn remove() {
-    OPEN.store(false, Ordering::SeqCst);
-    let site = HOOK_SITE.swap(0, Ordering::SeqCst);
-    if site != 0 {
-        unsafe { crate::hook::store_code8(site, EXPECT) };
-    }
-    std::thread::sleep(Duration::from_millis(150));
-    while IN_FLIGHT.load(Ordering::SeqCst) != 0 {
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    if let Ok(mut q) = QUEUE.lock() {
-        q.clear();
-    }
-}
-
-pub fn is_active() -> bool {
-    OPEN.load(Ordering::Relaxed)
-}
-
-#[allow(dead_code)]
-pub fn bound_count() -> usize {
-    HANDLERS.get().map_or(0, HashMap::len)
-}
-
 pub fn tick_count() -> u64 {
     TICK_COUNT.load(Ordering::Relaxed)
-}
-
-#[allow(dead_code)]
-pub fn game_base() -> u64 {
-    GAME_BASE.load(Ordering::SeqCst)
 }
 
 pub fn native(id: u64, args: &[u64]) -> Option<[u64; 4]> {
@@ -244,25 +198,6 @@ pub fn native(id: u64, args: &[u64]) -> Option<[u64; 4]> {
     let func: unsafe extern "system" fn(*mut NativeCtx) = unsafe { std::mem::transmute(handler) };
     unsafe { func(&mut ctx) };
     Some([ret[0], ret[1], ret[2], ret[3]])
-}
-
-pub fn v3(p: [f32; 3]) -> [u64; 2] {
-    [
-        u64::from(p[0].to_bits()) | (u64::from(p[1].to_bits()) << 32),
-        u64::from(p[2].to_bits()),
-    ]
-}
-
-pub fn to_v3(r: &[u64]) -> [f32; 3] {
-    [
-        f32::from_bits(r[0] as u32),
-        f32::from_bits((r[0] >> 32) as u32),
-        f32::from_bits(r[1] as u32),
-    ]
-}
-
-pub fn native_bool(id: u64, args: &[u64]) -> bool {
-    native(id, args).is_some_and(|r| (r[0] & 0xff) != 0)
 }
 
 pub fn handler_addr(id: u64) -> Option<u64> {
@@ -288,27 +223,6 @@ pub fn resolve_mission_flag_addr_from_handler(handler: u64) -> Option<u64> {
     Some((impl_addr + 6).wrapping_add(disp as i64 as u64))
 }
 
-#[allow(dead_code)]
-pub fn has_native(id: u64) -> bool {
-    HANDLERS.get().is_some_and(|h| h.contains_key(&id))
-}
-
-#[allow(dead_code)]
-pub fn call<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> Option<R> {
-    if !OPEN.load(Ordering::SeqCst) {
-        return None;
-    }
-    let (tx, rx) = mpsc::channel();
-    if let Ok(mut q) = QUEUE.lock() {
-        q.push(Box::new(move || {
-            let _ = tx.send(f());
-        }));
-    } else {
-        return None;
-    }
-    rx.recv_timeout(Duration::from_secs(3)).ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,9 +230,9 @@ mod tests {
     use std::os::windows::ffi::OsStrExt;
 
     #[test]
-    #[ignore = "requires UNB1ND_TEST_IMAGE; scans the PE without executing it"]
+    #[ignore = "requires QUICKSAVE_TEST_IMAGE; scans the PE without executing it"]
     fn scans_natives_when_env_set() {
-        let Some(exe) = std::env::var_os("UNB1ND_TEST_IMAGE") else {
+        let Some(exe) = std::env::var_os("QUICKSAVE_TEST_IMAGE") else {
             return;
         };
         let wide: Vec<u16> = exe.encode_wide().chain([0]).collect();
@@ -329,7 +243,7 @@ mod tests {
                 LOAD_LIBRARY_AS_IMAGE_RESOURCE,
             )
         };
-        assert!(!h.is_null(), "failed to map UNB1ND_TEST_IMAGE");
+        assert!(!h.is_null(), "failed to map QUICKSAVE_TEST_IMAGE");
         let base = (h as u64) & !3;
         let map = scan_natives(base);
         assert!(
@@ -345,113 +259,9 @@ mod tests {
             Some(EXPECT),
             "PLAYER_PED_ID prologue must match verified 1.0.2.1 bytes"
         );
-        assert!(map.contains_key(&crate::gd::GET_ID_OF_THIS_THREAD));
-        assert!(map.contains_key(&crate::gd::CLEAR_OVERRIDE_WEATHER));
-        assert!(map.contains_key(&crate::gd::CLEAR_WEATHER_TYPE_PERSIST));
-        assert!(map.contains_key(&crate::gd::SET_WEATHER_TYPE_FROZEN));
-        assert!(map.contains_key(&crate::gd::PAUSE_CLOCK));
-        assert!(map.contains_key(&crate::gd::GET_CLOCK_HOURS));
-        assert!(map.contains_key(&crate::gd::GET_CLOCK_MINUTES));
-        assert!(map.contains_key(&crate::gd::RESET_MS_PER_GAME_MINUTE));
-        assert!(map.contains_key(&crate::gd::IS_CUTSCENE_PLAYING));
-        assert!(map.contains_key(&crate::gd::IS_PED_DEAD_OR_DYING));
-        assert!(map.contains_key(&crate::gd::IS_ENTITY_VISIBLE));
-        assert!(map.contains_key(&crate::gd::SET_ENTITY_VISIBLE));
-        assert!(map.contains_key(&crate::gd::GET_ENTITY_COORDS));
-        assert!(map.contains_key(&crate::gd::SET_ENTITY_COORDS));
-        assert!(map.contains_key(&crate::gd::CLEAR_PLAYER_WANTED_LEVEL));
-        assert!(map.contains_key(&crate::gd::CLEAR_GAMEPLAY_CAM_SCRIPT_STATE));
-        assert!(map.contains_key(&crate::gd::SET_GAMEPLAY_CAM_BASE_VIEW_MODE));
-        assert!(map.contains_key(&crate::gd::FREEZE_ENTITY_POSITION));
-        assert!(map.contains_key(&crate::gd::SET_ENTITY_COLLISION));
-        assert!(map.contains_key(&crate::gd::CLEAR_PED_TASKS));
-        assert!(map.contains_key(&crate::gd::ARE_WITNESSES_ACTIVE));
-        assert!(map.contains_key(&crate::gd::_ARE_ANY_LAW_PEDS_AWARE_OF_PED));
-        assert!(map.contains_key(&crate::gd::_GET_IS_PED_SPOTTED_BY_LAW));
-        assert!(map.contains_key(&crate::gd::_GET_NUM_LAW_PURSUERS));
-        assert!(map.contains_key(&crate::gd::_GET_TIME_SINCE_LAST_SEEN_BY_LAW));
-        assert!(map.contains_key(&crate::gd::IS_LAW_INCIDENT_ACTIVE));
-        assert!(map.contains_key(&crate::gd::_END_LAW_RESPONSE_FOR_PED));
-        assert!(map.contains_key(&crate::gd::_ABSOLVE_PED_CRIMES));
-        assert!(map.contains_key(&crate::gd::_ABSOLVE_PED_RECOGNITION));
-        assert!(map.contains_key(&crate::gd::_CLEAR_PED_LAW_JURISDICTION));
-        assert!(map.contains_key(&crate::gd::_GET_LAW_PED_THAT_LAST_SAW_PED));
-        assert!(map.contains_key(&crate::gd::RESET_WANTED_LEVEL_DIFFICULTY));
-        assert!(map.contains_key(&crate::gd::_INITIATE_SCREEN_FADE_OUT));
-        assert!(map.contains_key(&crate::gd::_REVOKE_SCREEN_FADE_OUT));
-        assert!(map.contains_key(&crate::gd::_GET_PLAYER_CHARACTER_SWAP_ACTIVE));
-        assert!(map.contains_key(&crate::gd::_SET_PED_SWAP_ACTIVE));
-        assert!(map.contains_key(&crate::gd::_IS_PED_MOBILE_PHONE_ACTIVE));
-        assert!(map.contains_key(&crate::gd::_IS_CELL_CAM_ACTIVE_FOR_PED));
-        assert!(map.contains_key(&crate::gd::_EXIT_CELL_CAM_FOR_PED));
-        assert!(map.contains_key(&crate::gd::_CLEAR_MOBILE_PHONE_FILTER_FOR_PED));
-        assert!(map.contains_key(&crate::gd::_IS_AUTO_SAVE_PENDING));
-        assert!(map.contains_key(&crate::gd::_IS_AUTOSAVE_QUEUED));
-        assert!(map.contains_key(&crate::gd::_REQUEST_AUTO_SAVE));
-        assert!(map.contains_key(&crate::gd::SET_STUNT_JUMPS_CAN_TRIGGER));
-        assert!(map.contains_key(&crate::gd::IS_STUNT_JUMP_IN_PROGRESS));
-        assert!(map.contains_key(&crate::gd::_CLEAR_ACTIVE_STUNT_JUMP));
-        assert!(map.contains_key(&crate::gd::OVERRIDE_LODSCALE_THIS_FRAME));
-        assert!(map.contains_key(&crate::gd::GET_VEHICLE_PED_IS_USING));
-        assert!(map.contains_key(&crate::gd::_SET_VEHICLE_DEFORMATION_SCALE));
-        assert!(map.contains_key(&crate::gd::GET_ENTITY_SPEED));
-        assert!(map.contains_key(&crate::gd::GET_FRAME_COUNT));
-        assert!(map.contains_key(&crate::gd::GET_FRAME_TIME));
-        assert!(map.contains_key(&crate::gd::IS_LOAD_SCENE_ACTIVE));
-        assert!(map.contains_key(&crate::gd::IS_LOAD_SCENE_LOADED));
-        assert!(map.contains_key(&crate::gd::CLEAR_HD_AREA));
-        assert!(map.contains_key(&crate::gd::LOAD_SCENE_STOP));
-        assert!(map.contains_key(&crate::gd::_IS_FOCUS_SET));
-        assert!(map.contains_key(&crate::gd::_CLEAR_OVERRIDE_HIGH_SPEED_STREAMING));
-        assert!(map.contains_key(&crate::gd::_CLEAR_PED_MAX_MOVE_BLEND_RATIO));
-        assert!(map.contains_key(&crate::gd::SET_PED_MIN_MOVE_BLEND_RATIO));
-        assert!(map.contains_key(&crate::gd::_CLEAR_PED_MIN_MOVE_BLEND_RATIO));
-        assert!(map.contains_key(&crate::gd::_SET_ENTITY_RADIO_VOLUME));
-        assert!(map.contains_key(&crate::gd::_SET_VIEW_MODE_FIRST_PERSON));
-        assert!(map.contains_key(&crate::gd::SET_PLAYER_CONTROL));
-        assert!(map.contains_key(&crate::gd::DISABLE_PLAYER_FIRING));
-        assert!(map.contains_key(&crate::gd::CLEAR_AREA));
-        assert!(map.contains_key(&crate::gd::CLEAR_AREA_OF_PEDS));
-        assert!(map.contains_key(&crate::gd::_IS_SAVE_IN_PROGRESS));
-        assert!(map.contains_key(&crate::gd::_SAVEGAME_IS_LOAD_PENDING));
-        assert!(map.contains_key(&crate::gd::GET_ENTITY_HEADING));
-        assert!(map.contains_key(&crate::gd::SET_ENTITY_HEADING));
-        assert!(map.contains_key(&crate::gd::_RESET_GAMEPLAY_CAM_HEADING));
-        assert!(map.contains_key(&crate::gd::IS_SCREEN_FADED_IN));
-        assert!(map.contains_key(&crate::gd::IS_SCREEN_FADING_IN));
-        assert!(map.contains_key(&crate::gd::LOAD_SCENE_START_SPHERE));
-        assert!(map.contains_key(&crate::gd::GET_ENTITY_MODEL));
-        assert!(map.contains_key(&crate::gd::GET_PLAYERS_LAST_VEHICLE));
-        assert!(map.contains_key(&crate::gd::_GET_LAST_VEHICLE_PED_WAS_USING));
-        assert!(map.contains_key(&crate::gd::GET_CLOSEST_VEHICLE));
-        assert!(map.contains_key(&crate::gd::_GET_DRIVER_SEAT_INDEX));
-        assert!(map.contains_key(&crate::gd::SET_PED_INTO_VEHICLE));
-        assert!(map.contains_key(&crate::gd::SET_VEHICLE_FORWARD_SPEED));
-        assert!(map.contains_key(&crate::gd::SET_VEHICLE_ON_GROUND_PROPERLY));
-        assert!(map.contains_key(&crate::gd::CLEAR_PED_TASKS_IMMEDIATELY));
-        assert!(map.contains_key(&crate::gd::GET_CLOCK_SECONDS));
-        assert!(map.contains_key(&crate::gd::GET_PREV_WEATHER_TYPE_HASH_NAME));
-        assert!(map.contains_key(&crate::gd::GET_ENTITY_ROTATION));
-        assert!(map.contains_key(&crate::gd::SET_ENTITY_ROTATION));
-        assert!(map.contains_key(&crate::gd::GET_IS_VEHICLE_ENGINE_RUNNING));
-        assert!(map.contains_key(&crate::gd::GET_PED_IN_VEHICLE_SEAT));
-        assert!(map.contains_key(&crate::gd::GET_VEHICLE_DIRT_LEVEL));
-        assert!(map.contains_key(&crate::gd::SET_VEHICLE_DIRT_LEVEL));
-        assert!(map.contains_key(&crate::gd::GET_VEHICLE_ENGINE_HEALTH));
-        assert!(map.contains_key(&crate::gd::SET_VEHICLE_ENGINE_HEALTH));
-        assert!(map.contains_key(&crate::gd::_GET_PLAYER_RADIO_STATION_HASH));
-        assert!(map.contains_key(&crate::gd::_CHANGE_ENTITY_RADIO_STATION));
-        assert!(map.contains_key(&crate::gd::GET_GAMEPLAY_CAM_RELATIVE_HEADING));
-        assert!(map.contains_key(&crate::gd::GET_GAMEPLAY_CAM_RELATIVE_PITCH));
-        assert!(map.contains_key(&crate::gd::_CAM_SET_GAMEPLAY_RELATIVE_HEADING_AND_PITCH));
-        assert!(map.contains_key(&crate::gd::IS_VEHICLE_STOLEN));
-        assert!(map.contains_key(&crate::gd::IS_VEHICLE_ALARM_ACTIVATED));
-        assert!(map.contains_key(&crate::gd::REMOVE_PED_FROM_GROUP));
-        assert!(map.contains_key(&crate::gd::_BUDDY_REMOVE_PED));
-        assert!(map.contains_key(&crate::gd::_CLEAR_BUDDY_BLIP));
-        assert!(map.contains_key(&crate::gd::_ARE_BOTH_PEDS_IN_SAME_BUDDY_GROUP));
-        assert!(map.contains_key(&crate::gd::_SET_ENABLE_BUDDY_MODE));
-        assert!(map.contains_key(&crate::gd::GET_CLOSEST_PED));
+        for &id in crate::gd::REQUIRED_NATIVES {
+            assert!(map.contains_key(&id), "required native {id:#x} must be discovered");
+        }
         let &smf = map
             .get(&crate::gd::SET_MISSION_FLAG)
             .expect("SET_MISSION_FLAG must be discovered");

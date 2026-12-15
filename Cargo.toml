@@ -1,6 +1,6 @@
 [package]
 name = "quicksave_ring"
-version = "0.1.7"
+version = "0.1.8"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "Experimental standalone rotating quicksave for build 1.0.2.1"

@@ -31,8 +31,8 @@ try {
 
     $env:RUSTFLAGS = ($previousFlags + ' -C target-feature=+crt-static').Trim()
     if ($IncludeOptionalTests) {
-        if (-not $env:UNB1ND_TEST_IMAGE -or -not $env:QUICKSAVE_TEST_SAVE_ROOT) {
-            throw 'Set UNB1ND_TEST_IMAGE and QUICKSAVE_TEST_SAVE_ROOT for optional read-only tests.'
+        if (-not $env:QUICKSAVE_TEST_IMAGE -or -not $env:QUICKSAVE_TEST_SAVE_ROOT) {
+            throw 'Set QUICKSAVE_TEST_IMAGE and QUICKSAVE_TEST_SAVE_ROOT for optional read-only tests.'
         }
         & cargo test --locked --offline -- --include-ignored
     } else {
