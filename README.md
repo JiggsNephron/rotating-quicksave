@@ -59,9 +59,6 @@ explicit path. Existing pools and labels are retained for the same save provider
 LarpCity compatibility remains experimental and has **not yet been tested in a
 live session**. Build **1.0.2.1** is required.
 
-See LarpCity's [setup guide](https://git.gtahub.st/gamingwithhomie69/larpcity/src/branch/main/docs/setup-and-quickstart.md)
-and [native mod loader instructions](https://git.gtahub.st/gamingwithhomie69/larpcity/src/branch/main/docs/controls-and-input.md).
-
 ## Main settings
 
 Edit `quicksave_ring.ini`, then restart the game:
