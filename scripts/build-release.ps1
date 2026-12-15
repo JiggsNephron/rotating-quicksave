@@ -70,7 +70,7 @@ try {
 
     $stage = Join-Path $OutputDirectory ('.stage-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stage | Out-Null
-    foreach ($name in @('quicksave_ring.ini', 'quicksave_ring.wav', 'README.md', 'LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md', 'VALIDATION.md')) {
+    foreach ($name in @('quicksave_ring.ini', 'quicksave_ring.wav', 'README.md', 'LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md', 'CONFIGURATION.md')) {
         Copy-Item -LiteralPath (Join-Path $repoRoot $name) -Destination $stage
     }
     Copy-Item -LiteralPath $dll -Destination $stage
