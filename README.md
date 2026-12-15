@@ -1,7 +1,7 @@
 # Rotating Quicksave
 
 **F6 quicksave and optional timed autosave for VODKA, with a rotating save history.**
-Windows x64 · build 1.0.2.1 · no ScriptHook VI dependency.
+Windows x64 · build 1.0.2.1.
 
 [Download](https://github.com/JiggsNephron/rotating-quicksave/releases/latest)
 · [Settings](CONFIGURATION.md)
@@ -21,7 +21,7 @@ Windows x64 · build 1.0.2.1 · no ScriptHook VI dependency.
 - Custom save-confirmation sound and diagnostic log.
 
 The game's normal autosave remains controlled by its own setting.
-Uses normal story-save contents, without exact-position snapshots or a quickload key.
+Uses the normal story-save system.
 
 ## Install
 
@@ -37,8 +37,7 @@ The confirmation chime follows a completed save write. Details are recorded in
 `mods/quicksave_ring.log`. Experimental mod for build **1.0.2.1** only.
 
 **Updating:** close the game and replace only the DLL. Keep your INI, WAV,
-`.state` and `.pool` files to preserve settings and history. The filenames retain
-the original working name for compatibility.
+`.state` and `.pool` files to preserve settings and history.
 
 ## Main settings
 

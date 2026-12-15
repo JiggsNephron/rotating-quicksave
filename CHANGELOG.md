@@ -10,4 +10,3 @@
 - Pre-existing saves are protected by default; explicit takeover selects oldest valid saves.
 - Configurable key, interval, pool size, custom labels and notification WAV.
 - Missions/pause/loading checks and verified disk commits with diagnostic logging.
-- Standalone bridge with no ScriptHook VI requirement.
