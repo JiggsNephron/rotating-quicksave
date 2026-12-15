@@ -1,0 +1,18 @@
+[package]
+name = "quicksave_ring"
+version = "0.1.7"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Experimental standalone rotating quicksave for build 1.0.2.1"
+repository = "https://github.com/JiggsNephron/rotating-quicksave"
+readme = "README.md"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = "symbols"
