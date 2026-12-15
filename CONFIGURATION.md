@@ -69,14 +69,19 @@ applies, so label 3 can appear above label 1 when it is newer.
 
 ## Save location
 
-Automatic discovery checks `%APPDATA%/app.skuza.vodka/data/7952987A/saves`.
-Set `save_directory` explicitly if another data location is active. The provider
-must already contain a normal story save. Multiple ambiguous providers are refused.
+`save_directory = auto` selects the running executable's save location:
 
-For LarpCity, set `save_directory = %LARP_DATA_DIR%\7952987A\saves` when using
-the bundled launchers, or supply the full active save path. See the
-[LarpCity setup instructions](README.md#larpcity-manual-setup). Automatic discovery
-does not check LarpCity's data directory.
+- `vodka.exe`: `%APPDATA%\app.skuza.vodka\data\7952987A\saves`.
+- `larp.exe`: `%LARP_DATA_DIR%\7952987A\saves`, or
+  `%LOCALAPPDATA%\larp\data\7952987A\saves` if `LARP_DATA_DIR` is unset or empty.
+
+The runtime's folder is selected even if both runtimes are installed. A missing
+or ambiguous provider disables the mod rather than searching another runtime's
+saves. The provider must already contain a normal story save.
+
+Set `save_directory` explicitly to override discovery, including for a renamed
+runtime executable. Environment variables such as `%LARP_DATA_DIR%` are supported.
+See the [LarpCity setup instructions](README.md#larpcity).
 
 For advanced fixed selection, omit `slot_count` and use `slots = 11-15` or
 `slots = 6,8,11-15`. If both are present, `slot_count` takes precedence.

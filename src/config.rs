@@ -134,3 +134,55 @@ pub fn expand(s: &str) -> PathBuf {
         assert!(parse("slot_count=5\nprotect_existing_saves=maybe").is_err());
     }
 }
+
+/// Select the active runtime's save root without searching another runtime's data.
+pub fn save_directory(setting: &str, host: &Path) -> Result<PathBuf, String> {
+    if !setting.eq_ignore_ascii_case("auto") { return Ok(expand(setting)); }
+    automatic_save_directory(host, |name| std::env::var_os(name))
+}
+fn automatic_save_directory(host: &Path, env: impl Fn(&str) -> Option<std::ffi::OsString>) -> Result<PathBuf, String> {
+    let variable = |name: &str| env(name).and_then(|value| {
+        let value = value.to_str().map(|s| s.trim().trim_matches('"').trim().into())
+            .unwrap_or(value);
+        if value.is_empty() { None } else { Some(PathBuf::from(value)) }
+    });
+    let required = |name: &str| variable(name).ok_or_else(||
+        format!("{name} is unavailable; set save_directory explicitly"));
+    let exe = host.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    if exe.eq_ignore_ascii_case("vodka.exe") {
+        Ok(required("APPDATA")?.join("app.skuza.vodka/data/7952987A/saves"))
+    } else if exe.eq_ignore_ascii_case("larp.exe") {
+        let data = match variable("LARP_DATA_DIR") {
+            Some(data) => data,
+            None => required("LOCALAPPDATA")?.join("larp/data"),
+        };
+        Ok(data.join("7952987A/saves"))
+    } else {
+        Err(format!("unrecognized runtime '{}'; set save_directory explicitly", host.display()))
+    }
+}
+
+#[cfg(test)] mod runtime_tests {
+    use super::*;
+    fn discover(host: &str, vars: &[(&str, &str)]) -> Result<PathBuf, String> {
+        automatic_save_directory(Path::new(host), |name|
+            vars.iter().find(|(key, _)| *key == name).map(|(_, value)| (*value).into()))
+    }
+    #[test] fn active_runtime_isolates_save_roots() {
+        let vars = [("APPDATA", "C:/Roaming"), ("LOCALAPPDATA", "C:/Local"), ("LARP_DATA_DIR", "D:/Larp/data")];
+        assert_eq!(discover("C:/Apps/VODKA.EXE", &vars).unwrap(), PathBuf::from("C:/Roaming/app.skuza.vodka/data/7952987A/saves"));
+        assert_eq!(discover("D:/Larp/larp.exe", &vars).unwrap(), PathBuf::from("D:/Larp/data/7952987A/saves"));
+    }
+    #[test] fn larp_default_empty_and_quoted_overrides_match_runtime() {
+        assert_eq!(discover("larp.exe", &[("LOCALAPPDATA", "C:/Local")]).unwrap(), PathBuf::from("C:/Local/larp/data/7952987A/saves"));
+        let vars = [("LOCALAPPDATA", "C:/Local"), ("LARP_DATA_DIR", " \"\" ")];
+        assert_eq!(discover("larp.exe", &vars).unwrap(), PathBuf::from("C:/Local/larp/data/7952987A/saves"));
+        assert_eq!(discover("larp.exe", &[("LARP_DATA_DIR", " \"D:/My saves\" ")]).unwrap(), PathBuf::from("D:/My saves/7952987A/saves"));
+    }
+    #[test] fn missing_configuration_never_falls_back_to_other_runtime() {
+        assert!(discover("larp.exe", &[("APPDATA", "C:/Roaming")]).is_err());
+        assert!(discover("vodka.exe", &[("LARP_DATA_DIR", "D:/Larp/data")]).is_err());
+        assert!(discover("renamed.exe", &[("APPDATA", "C:/Roaming")]).is_err());
+        assert_eq!(save_directory("D:/Custom/saves", Path::new("renamed.exe")).unwrap(), PathBuf::from("D:/Custom/saves"));
+    }
+}

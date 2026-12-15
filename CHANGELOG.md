@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.9
+
+- Automatic save-directory selection for VODKA and LarpCity.
+- LarpCity follows LARP_DATA_DIR, with its normal local data directory as the default.
+- Explicit save paths remain supported; existing slot pools and labels are retained.
+
 ## v0.1.8
 
 - Removed unused metadata, Windows bindings and script-bridge helpers.

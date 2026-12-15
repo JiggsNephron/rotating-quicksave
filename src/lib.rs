@@ -41,9 +41,11 @@ fn run(dir:PathBuf,hmod:usize) {
     log::init(&dir);
     log_msg!("Startup: initialization on a dedicated 4 MiB worker; minimal DLL notification handler");
     let mut cfg=match config::load(&dir) {Ok(c)=>c,Err(e)=>{log_msg!("Disabled: {e}");return;}};
-    let path=if cfg.directory.eq_ignore_ascii_case("auto") {
-        config::expand("%APPDATA%/app.skuza.vodka/data/7952987A/saves")
-    } else {config::expand(&cfg.directory)};
+    let host=module_path(std::ptr::null_mut()).unwrap_or_default();
+    let path=match config::save_directory(&cfg.directory,&host) {
+        Ok(path)=>path, Err(e)=>{log_msg!("Disabled: {e}");return;}
+    };
+    log_msg!("Save directory for {}: {}",host.display(),path.display());
     let root=match storage::resolve(&path) {Ok(r)=>r,Err(e)=>{log_msg!("Disabled: save directory {}: {e}",path.display());return;}};
     log_msg!("Save provider: {}",root.display());
     let sidecar=dir.join(format!("quicksave-ring-{:016x}.state",storage::hash(root.to_string_lossy().as_bytes())));
