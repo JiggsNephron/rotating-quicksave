@@ -39,6 +39,37 @@ The confirmation chime follows a completed save write. Details are recorded in
 **Updating:** close the game and replace only the DLL. Keep your INI, WAV,
 `.state` and `.pool` files to preserve settings and history.
 
+## LarpCity (manual setup)
+
+The existing v0.1.8 DLL can be configured for LarpCity's save location. LarpCity compatibility
+is experimental and has **not yet been tested in a live session**. Build **1.0.2.1** is still required.
+
+1. Close LarpCity and back up your active `7952987A` folder, including both
+   `saves` and `storage`.
+2. Copy `quicksave_ring.dll`, `quicksave_ring.ini` and `quicksave_ring.wav` into
+   `Larp\mods` beside `larp.exe`.
+3. In `quicksave_ring.ini`, replace `save_directory = auto` with:
+
+   ```ini
+   save_directory = %LARP_DATA_DIR%\7952987A\saves
+   ```
+
+4. Start through LarpCity's bundled `series-s.cmd` or `series-x.cmd` launcher,
+   which sets `LARP_DATA_DIR`. Load your story and press **F6** in free roam.
+   Check `mods/quicksave_ring.log` for the expected `Save provider` and a `SUCCESS`
+   entry after saving.
+
+For a custom launcher without `LARP_DATA_DIR`, set `save_directory` to the full
+path of your active `7952987A\saves` folder instead. Run `larp.exe config` in the
+same launch environment to find the active data folder. Create a normal story
+save first if the profile is new.
+
+`auto` currently checks only VODKA's save folder, so the explicit setting is
+required for LarpCity, including when both runtimes are installed.
+
+See LarpCity's [setup guide](https://git.gtahub.st/gamingwithhomie69/larpcity/src/branch/main/docs/setup-and-quickstart.md)
+and [native mod loader instructions](https://git.gtahub.st/gamingwithhomie69/larpcity/src/branch/main/docs/controls-and-input.md).
+
 ## Main settings
 
 Edit `quicksave_ring.ini`, then restart the game:

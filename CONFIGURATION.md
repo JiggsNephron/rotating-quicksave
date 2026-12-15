@@ -73,6 +73,11 @@ Automatic discovery checks `%APPDATA%/app.skuza.vodka/data/7952987A/saves`.
 Set `save_directory` explicitly if another data location is active. The provider
 must already contain a normal story save. Multiple ambiguous providers are refused.
 
+For LarpCity, set `save_directory = %LARP_DATA_DIR%\7952987A\saves` when using
+the bundled launchers, or supply the full active save path. See the
+[LarpCity setup instructions](README.md#larpcity-manual-setup). Automatic discovery
+does not check LarpCity's data directory.
+
 For advanced fixed selection, omit `slot_count` and use `slots = 11-15` or
 `slots = 6,8,11-15`. If both are present, `slot_count` takes precedence.
 
