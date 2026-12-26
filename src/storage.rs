@@ -67,6 +67,7 @@ pub fn resolve(path: &Path) -> io::Result<PathBuf> {
             }
         }
     }
+    if found.is_empty() { return Err(io::Error::new(io::ErrorKind::NotFound,"no save provider with story saves yet")); }
     if found.len() != 1 { return Err(io::Error::other(format!("expected one save provider, found {}; set save_directory explicitly",found.len()))); }
     found[0].canonicalize()
 }
@@ -168,6 +169,68 @@ pub fn choose(slots: &[(u8,Slot)]) -> Option<u8> {
         let d=container(root,slot).join(n); fs::create_dir_all(&d).unwrap();
         let mut bytes=Vec::new(); for s in [name(slot),"test".into(),"0".into()] { bytes.extend((s.len() as u32).to_le_bytes()); bytes.extend(s.as_bytes()); }
         fs::write(d.join("manifest"),bytes).unwrap(); fs::write(d.join("0"),b"payload").unwrap();
+    }
+    use crate::{migration,pool};
+    use std::time::Duration;
+    fn history(dir:&Path,old:&Path,root:&Path)->Ownership {
+        let state=migration::state_path(dir,old);
+        let mut records=Ownership::new();
+        for (slot,sequence) in [(12,9),(10,8)] {
+            records.insert(slot,Owned{fingerprint:snapshot(root,slot).unwrap().unwrap(),sequence});
+        }
+        pool::store(&state.with_extension("pool"),old,&[12,11,10]).unwrap();
+        store(&state,old,&records).unwrap();
+        records
+    }
+    #[test] fn migration_keeps_order_and_never_adopts_an_unowned_manual_save() {
+        let t=Temp::new();let root=t.0.canonicalize().unwrap();
+        for slot in 10..=12 {version(&root,slot,"v1");}
+        let old=root.join("old");
+        let records=history(&root,&old,&root);
+        let state=migration::state_path(&root,&root);
+        let probe=||migration::wait(&root,&root,true,Duration::ZERO).unwrap().1;
+        assert!(migration::wait(&root,&root,false,Duration::ZERO).unwrap().1.is_none());
+        probe().unwrap().install(&state,&root).unwrap();
+        assert_eq!(load(&state,&root).unwrap(),records);
+        assert_eq!(load(&migration::state_path(&root,&old),&old).unwrap(),records);
+        let order=pool::load(&state.with_extension("pool"),&root).unwrap().unwrap();
+        assert_eq!(order,[12,11,10]);
+        assert_eq!(pool::select(&root,3,Some(&order),&records,&[],false).unwrap(),[12,14,10]);
+        assert!(probe().is_none());
+    }
+    #[test] fn migration_rejects_changed_staged_and_ambiguous_histories() {
+        let t=Temp::new();let root=t.0.canonicalize().unwrap();
+        for slot in [10,12] {version(&root,slot,"v1");}
+        history(&root,&root.join("old"),&root);
+        let probe=||migration::wait(&root,&root,true,Duration::ZERO);
+        let pending=probe().unwrap().1.unwrap();
+        version(&root,10,"v2.new");
+        assert!(probe().unwrap().1.is_none());
+        fs::rename(container(&root,10).join("v2.new"),container(&root,10).join("v2")).unwrap();
+        assert!(probe().unwrap().1.is_none());
+        let state=migration::state_path(&root,&root);
+        assert!(pending.install(&state,&root).is_err());
+        history(&root,&root.join("other"),&root);
+        history(&root,&root.join("third"),&root);
+        assert!(probe().is_err());
+        assert!(!state.exists() && !state.with_extension("pool").exists());
+    }
+    #[test] fn startup_waits_for_a_late_provider_and_fails_closed_on_ambiguity() {
+        let t=Temp::new();let path=t.0.join("saves");
+        let probe=||migration::wait(&path,&t.0,true,Duration::ZERO);
+        assert!(matches!(probe(),Err(e) if e.kind()==io::ErrorKind::TimedOut));
+        fs::create_dir(&path).unwrap();
+        assert!(matches!(probe(),Err(e) if e.kind()==io::ErrorKind::TimedOut));
+        let root=path.join("user/a");let late=root.clone();
+        let worker=std::thread::spawn(move||{
+            std::thread::sleep(Duration::from_millis(40));
+            version(&late,0,"v1");
+        });
+        let found=migration::wait(&path,&t.0,true,Duration::from_secs(3)).unwrap().0;
+        worker.join().unwrap();
+        assert_eq!(found,root.canonicalize().unwrap());
+        version(&path.join("user/b"),0,"v1");
+        assert!(matches!(probe(),Err(e) if e.kind()==io::ErrorKind::Other));
     }
     #[test] fn rotation_protects_manual_slots_and_chooses_oldest() {
         let own=|sequence| Slot::Ours(Owned{fingerprint:1,sequence});

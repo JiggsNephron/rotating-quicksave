@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.10
+
+- Wait up to 60 seconds for the launcher to create the save folder and load story saves.
+- Carry an automatic rotation across save folders when exactly one copied history matches all its recorded slots. Preserve slot order, labels and save ages.
+
 ## v0.1.9
 
 - Automatic save-directory selection for VODKA and LarpCity.

@@ -1,6 +1,7 @@
 // GPL-3.0-or-later. Includes unb1nd-fixes bridge and memory helpers; see NOTICE.md.
 
 mod config; mod engine; mod gd; mod hook; mod log; mod mem; mod names; mod pool; mod scriptthread; mod sound; mod startup; mod storage; mod win32;
+mod migration;
 use std::{ffi::c_void, path::PathBuf, sync::atomic::Ordering::*, time::{Duration,Instant}};
 use win32::*;
 
@@ -46,9 +47,16 @@ fn run(dir:PathBuf,hmod:usize) {
         Ok(path)=>path, Err(e)=>{log_msg!("Disabled: {e}");return;}
     };
     log_msg!("Save directory for {}: {}",host.display(),path.display());
-    let root=match storage::resolve(&path) {Ok(r)=>r,Err(e)=>{log_msg!("Disabled: save directory {}: {e}",path.display());return;}};
+    let (root,migration)=match migration::wait(&path,&dir,cfg.automatic_slots,Duration::from_secs(60)) {
+        Ok(r)=>r,Err(e)=>{log_msg!("Disabled: save directory {}: {e}",path.display());return;}
+    };
     log_msg!("Save provider: {}",root.display());
-    let sidecar=dir.join(format!("quicksave-ring-{:016x}.state",storage::hash(root.to_string_lossy().as_bytes())));
+    let sidecar=migration::state_path(&dir,&root);
+    if let Some(history)=migration {
+        if let Err(e)=history.install(&sidecar,&root) {
+            log_msg!("Disabled: cannot migrate rotating saves: {e}");return;
+        }
+    }
     let mut owned=match storage::load(&sidecar,&root) {Ok(o)=>o,Err(e)=>{log_msg!("Disabled: ownership state: {e}");return;}};
     let mut seq=owned.values().map(|r|r.sequence).max().unwrap_or(0);
     let previous=owned.clone();

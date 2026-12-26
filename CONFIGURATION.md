@@ -86,6 +86,25 @@ See the [LarpCity setup instructions](README.md#larpcity).
 For advanced fixed selection, omit `slot_count` and use `slots = 11-15` or
 `slots = 6,8,11-15`. If both are present, `slot_count` takes precedence.
 
+## Moving saves
+
+Close the game and back up your saves. Copy the saves with their timestamps
+intact. Bring the matching `.pool` and `.state` files into the new `mods`
+folder alongside your INI. Keep their original names. Leave `protect_existing_saves`
+on. The mod never copies the game saves itself.
+
+In automatic slot mode, the mod waits up to 60 seconds for the save folder
+and copied history. Migration runs only when the destination has neither
+a pool nor an ownership file. Every recorded slot must match its saved
+fingerprint (committed version, manifest, file names, sizes and modification
+times). These fingerprints do not include the contents of the save blobs.
+Two matching histories stop startup. An incomplete match grants no ownership.
+Normal slot selection and your existing protection settings still apply.
+
+The mod writes a new pair of files for the destination and leaves the old
+pair untouched. Keep the same slot count and naming settings to retain your
+labels. Check the log for `Migrated` and the selected slots before saving.
+
 ## Troubleshooting
 
 Check `mods/quicksave_ring.log` for selected slots, protection reasons and

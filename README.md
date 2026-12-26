@@ -56,6 +56,12 @@ The log records the selected directory and provider. An explicit `save_directory
 still overrides automatic detection. Renamed runtime executables require an
 explicit path. Existing pools and labels are retained for the same save provider.
 
+Starting with **v0.1.10**, the mod waits up to 60 seconds for saves to appear
+on startup. When moving to another launcher, copy your saves and keep the
+matching `.state` and `.pool` files in `mods`. If all recorded saves match
+one history, the mod restores the automatic rotation on first launch.
+See [moving saves](CONFIGURATION.md#moving-saves) for the checks and limits.
+
 LarpCity compatibility remains experimental and has **not yet been tested in a
 live session**. Build **1.0.2.1** is required.
 
