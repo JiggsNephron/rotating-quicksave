@@ -8,7 +8,26 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 const EXPECT: u64 = u64::from_le_bytes(crate::gd::PLAYER_PED_ID_HANDLER_CODE);
-const PROLOGUE: [u8; 7] = [0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x30];
+// LMB Native already redirects PLAYER_PED_ID. Keep that route intact and
+// use a frequently called script command with the same seven-byte layout.
+const GET_ENTITY_COORDS: u64 = 0x6c660bb25792a0f9;
+const COORDS_ENTRY: [u8; 16] = [
+    0x56,0x57,0x53,0x48,0x83,0xec,0x40,0x83,0x79,0x10,0x00,0x48,0x89,0xce,0x78,0x4f,
+];
+
+fn tick_site(img: &GameImage, table: &HashMap<u64,u64>) -> Option<(u64,u64,&'static str)> {
+    let &ped = table.get(&crate::gd::PLAYER_PED_ID)?;
+    if !img.lmb_native {
+        return Some((ped, EXPECT, "PLAYER_PED_ID"));
+    }
+    let &site = table.get(&GET_ENTITY_COORDS)?;
+    if ped != img.base + 0x4504480 || site != img.base + 0x3c09d00
+        || read::<[u8; 8]>(ped)? != [0xe9,0xdb,0x34,0xbf,0x06,0xec,0x30,0x83]
+        || read::<[u8; 16]>(site)? != COORDS_ENTRY {
+        return None;
+    }
+    Some((site,u64::from_le_bytes(COORDS_ENTRY[..8].try_into().ok()?),"GET_ENTITY_COORDS"))
+}
 
 static HANDLERS: OnceLock<HashMap<u64, u64>> = OnceLock::new();
 static OPEN: AtomicBool = AtomicBool::new(false);
@@ -126,7 +145,7 @@ extern "system" fn on_tick() {
     }
 }
 
-fn build_trampoline(back: u64) -> Vec<u8> {
+fn build_trampoline(back: u64, expected: u64) -> Vec<u8> {
     let mut c = vec![
         0x50, 0x51, 0x52, 0x41, 0x50, 0x41, 0x51, 0x41, 0x52, 0x41, 0x53,
     ];
@@ -146,7 +165,7 @@ fn build_trampoline(back: u64) -> Vec<u8> {
     c.extend([
         0x41, 0x5b, 0x41, 0x5a, 0x41, 0x59, 0x41, 0x58, 0x5a, 0x59, 0x58,
     ]);
-    c.extend(PROLOGUE);
+    c.extend_from_slice(&expected.to_le_bytes()[..7]);
     c.extend([0xff, 0x25, 0, 0, 0, 0]);
     c.extend(back.to_le_bytes());
     c
@@ -154,17 +173,17 @@ fn build_trampoline(back: u64) -> Vec<u8> {
 
 pub fn install(img: &GameImage) -> bool {
     let table = HANDLERS.get_or_init(|| scan_natives(img.base));
-    let Some(&site) = table.get(&crate::gd::PLAYER_PED_ID) else {
+    let Some((site, expected, command)) = tick_site(img, table) else {
         log_msg!(
-            "scriptthread: {} commands found, PLAYER_PED_ID missing",
+            "scriptthread: {} commands found, script callback unavailable or changed",
             table.len()
         );
         return false;
     };
-    if crate::hook::install_trampoline(site, EXPECT, 2, build_trampoline) {
+    if crate::hook::install_trampoline(site, expected, 2, |back| build_trampoline(back,expected)) {
         OPEN.store(true, Ordering::SeqCst);
         log_msg!(
-            "scriptthread: {} commands bound, PLAYER_PED_ID hooked at {site:#x}",
+            "scriptthread: {} commands bound, {command} hooked at {site:#x}",
             table.len()
         );
         true
@@ -251,13 +270,12 @@ mod tests {
             "expected thousands of command handlers, got {}",
             map.len()
         );
-        let &site = map
-            .get(&crate::gd::PLAYER_PED_ID)
-            .expect("PLAYER_PED_ID handler must be discovered");
+        let img = crate::mem::matches_supported_build(base).unwrap();
+        let (site,expected,_) = tick_site(&img,&map).expect("verified script callback");
         assert_eq!(
             read::<u64>(site),
-            Some(EXPECT),
-            "PLAYER_PED_ID prologue must match verified 1.0.2.1 bytes"
+            Some(expected),
+            "script callback must match verified 1.0.2.1 bytes"
         );
         for &id in crate::gd::REQUIRED_NATIVES {
             assert!(map.contains_key(&id), "required native {id:#x} must be discovered");

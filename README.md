@@ -1,7 +1,10 @@
 # Rotating Quicksave
 
-**F6 quicksave and optional timed autosave for VODKA and LarpCity, with a rotating save history.**
+**F6 quicksave and optional timed autosave for VODKA, LarpCity and LarpMoreBetter (LMB) Native, with a rotating save history.**
 Windows x64 · build 1.0.2.1.
+
+**LMB Native (0.9.0+)** — Tested in-game on **0.9.1** with numbered save
+labels and F6 rotation. Other versions require the same native executable layout.
 
 [Download](https://github.com/JiggsNephron/rotating-quicksave/releases/latest)
 · [Settings](CONFIGURATION.md)
@@ -23,14 +26,14 @@ Windows x64 · build 1.0.2.1.
 The game's normal autosave remains controlled by its own setting.
 Uses the normal story-save system.
 
-## Install — VODKA and LarpCity
+## Install — VODKA, LarpCity and LMB Native
 
 1. Close the game and back up your active `data/7952987A` folder, including both
    `saves` and `storage`.
 2. Download and extract the **win64 ZIP** from [Releases](https://github.com/JiggsNephron/rotating-quicksave/releases/latest).
 3. Copy `quicksave_ring.dll`, `quicksave_ring.ini` and `quicksave_ring.wav` into
-   the `mods` folder beside your runtime: `vodka.exe` for **VODKA**, or
-   `larp.exe` for **LarpCity** (`Larp\mods`).
+   the `mods` folder beside `vodka.exe` for **VODKA** or beside `larp.exe`
+   for **LarpCity** and **LMB Native**.
 4. Load your story and press **F6** in free roam. Autosave is off until enabled
    in the INI. Create a normal story save first if this is a new playthrough.
 
@@ -42,15 +45,17 @@ The confirmation chime follows a completed save write. Details are recorded in
 
 <a id="larpcity"></a>
 
-## VODKA and LarpCity save folders
+## VODKA, LarpCity and LMB Native save folders
 
-From **v0.1.9**, `save_directory = auto` selects the active runtime's save folder:
+With `save_directory = auto`, Quicksave selects the active runtime's save folder.
 
 - **VODKA:** `%APPDATA%\app.skuza.vodka\data\7952987A\saves`.
 - **LarpCity:** `%LARP_DATA_DIR%\7952987A\saves` when set; otherwise
   `%LOCALAPPDATA%\larp\data\7952987A\saves`.
+- **LMB Native:** the launcher sets `LARP_DATA_DIR` to the installation's
+  `data` folder by default. Keep `save_directory = auto`.
 
-Keep `save_directory = auto` and start either runtime through your usual launcher.
+Start the runtime through your usual launcher.
 
 The log records the selected directory and provider. An explicit `save_directory`
 still overrides automatic detection. Renamed runtime executables require an

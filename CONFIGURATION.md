@@ -75,7 +75,10 @@ applies, so label 3 can appear above label 1 when it is newer.
 - `larp.exe`: `%LARP_DATA_DIR%\7952987A\saves`, or
   `%LOCALAPPDATA%\larp\data\7952987A\saves` if `LARP_DATA_DIR` is unset or empty.
 
-The runtime's folder is selected even if both runtimes are installed. A missing
+LarpMoreBetter Native uses the `larp.exe` rule. On LMB Native 0.9.1 the
+launcher selected `data\7952987A\saves` under the installation folder.
+
+The runtime's folder is selected even if multiple runtimes are installed. A missing
 or ambiguous provider disables the mod rather than searching another runtime's
 saves. The provider must already contain a normal story save.
 

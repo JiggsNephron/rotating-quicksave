@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.11
+
+- Added compatibility for LarpMoreBetter (LMB) Native, targeting 0.9.0 and later.
+  Numbered labels and F6 rotation were tested in-game on 0.9.1. Other versions
+  require a matching native executable layout.
+- The log now shows when Quicksave is waiting for a supported game image.
+
 ## v0.1.10
 
 - Wait up to 60 seconds for the launcher to create the save folder and load story saves.

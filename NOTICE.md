@@ -1,4 +1,4 @@
-# Quicksave Ring 0.1.10
+# Quicksave Ring 0.1.11
 
 Experimental standalone derivative of **unb1nd-fixes**, by **unb1nd**,
 under GNU GPL version 3 or later. This derivative is not an upstream release

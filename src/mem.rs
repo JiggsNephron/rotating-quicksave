@@ -9,6 +9,7 @@ use std::mem::{size_of, size_of_val, zeroed};
 #[derive(Clone, Copy, Debug)]
 pub struct GameImage {
     pub base: u64,
+    pub lmb_native: bool,
 }
 
 pub fn ptr_ok(addr: u64) -> bool {
@@ -100,16 +101,44 @@ fn pe_identity(base: u64) -> Option<(u32, Option<CodeView>)> {
     Some((size_of_image, None))
 }
 
-fn matches_supported_build(base: u64) -> Option<GameImage> {
+// LMB Native 0.9.1 keeps the original title at its original RVAs, then
+// appends five sections. Accept only the observed layout, never arbitrary
+// oversized images. The CodeView and individual function checks still apply.
+const LMB_SIZE: u32 = 0x0b54_5000;
+fn lmb_layout(base: u64) -> Option<()> {
+    let pe = base + u64::from(read::<u32>(base + 0x3c)?);
+    if read::<u16>(pe + 6)? != 15 { return None; }
+    let table = pe + 24 + u64::from(read::<u16>(pe + 20)?);
+    for (index, name, rva) in [
+        (0u64, b".text\0\0\0", 0x1000),
+        (1, b".rdata\0\0", 0x05f4_1000),
+        (2, b".data\0\0\0", 0x067e_2000),
+        (10, b".nvbc\0\0\0", crate::gd::SIZE_OF_IMAGE),
+        (11, b".nvid\0\0\0", 0x0b0e_e000),
+        (12, b".nvi\0\0\0\0", 0x0b0f_6000),
+        (13, b".nvpd\0\0\0", 0x0b0f_c000),
+        (14, b".nvsr\0\0\0", 0x0b46_c000),
+    ] {
+        let section = table + index * 40;
+        if read::<[u8; 8]>(section)? != *name || read::<u32>(section + 12)? != rva {
+            return None;
+        }
+    }
+    Some(())
+}
+
+pub(crate) fn matches_supported_build(base: u64) -> Option<GameImage> {
     let (size, cv) = pe_identity(base)?;
-    if size != crate::gd::SIZE_OF_IMAGE {
+    if size == LMB_SIZE {
+        lmb_layout(base)?;
+    } else if size != crate::gd::SIZE_OF_IMAGE {
         return None;
     }
     if let Some((guid, age)) = cv
         && guid == crate::gd::CODEVIEW_GUID
         && age == crate::gd::CODEVIEW_AGE
     {
-        return Some(GameImage { base });
+        return Some(GameImage { base, lmb_native: size == LMB_SIZE });
     }
     None
 }
@@ -191,7 +220,7 @@ mod tests {
         assert!(!h.is_null(), "failed to map QUICKSAVE_TEST_IMAGE");
         let base = (h as u64) & !3;
         let img = matches_supported_build(base).expect("build 1.0.2.1 should match");
-        assert_eq!(pe_identity(img.base).unwrap().0, crate::gd::SIZE_OF_IMAGE);
+        assert!(matches!(pe_identity(img.base).unwrap().0, crate::gd::SIZE_OF_IMAGE | LMB_SIZE));
         let (t0, t1) = text_range(base).expect(".text section should exist");
         assert!(t1 > t0);
         let story_save_code = read_bytes(

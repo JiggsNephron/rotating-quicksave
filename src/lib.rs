@@ -87,6 +87,7 @@ fn run(dir:PathBuf,hmod:usize) {
     names::configure(&cfg);
     log_msg!("Config: key=F{}, slots={:?}, autosave={}, interval={} seconds",cfg.key-0x6f,cfg.slots.iter().map(|s|s+1).collect::<Vec<_>>(),cfg.autosave,cfg.interval);
     log_msg!("Pool policy: automatic={}, count={}, protect_existing_saves={}, recycle_manual_overwrites={}, numbered names={}",cfg.automatic_slots,cfg.slots.len(),cfg.protect_existing,recycle,cfg.name_saves);
+    log_msg!("Waiting for supported game image. Labels and saving are inactive until Ready.");
     let img=loop {if let Some(img)=mem::find_game(){break img;} std::thread::sleep(Duration::from_secs(1));};
     log_msg!("Matched build {} at {:#x}",gd::BUILD_NAME,img.base);
     // Pin before patching: unloading a DLL with live trampolines would leave dangling code.
