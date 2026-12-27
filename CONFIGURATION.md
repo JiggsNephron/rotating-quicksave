@@ -72,6 +72,10 @@ applies, so label 3 can appear above label 1 when it is newer.
 `save_directory = auto` selects the running executable's save location:
 
 - `vodka.exe`: `%APPDATA%\app.skuza.vodka\data\7952987A\saves`.
+- `tequila.exe` uses `%LARP_DATA_DIR%\7952987A\saves`. Classic also supports
+  an existing `data` folder next to the executable, then the LarpCity default.
+  If the executable is in `native` and no data directory is supplied, set
+  `save_directory` explicitly.
 - `larp.exe`: `%LARP_DATA_DIR%\7952987A\saves`, or
   `%LOCALAPPDATA%\larp\data\7952987A\saves` if `LARP_DATA_DIR` is unset or empty.
 
@@ -100,7 +104,10 @@ In automatic slot mode, the mod waits up to 60 seconds for the save folder
 and copied history. Migration runs only when the destination has neither
 a pool nor an ownership file. Every recorded slot must match its saved
 fingerprint (committed version, manifest, file names, sizes and modification
-times). These fingerprints do not include the contents of the save blobs.
+times). If an importer changed timestamps, v0.1.12 can also verify a copy
+from the standard VODKA folder. The original saves must still match the
+recorded fingerprints and all files in each recorded slot must match the
+destination byte for byte. Existing destination rotations are left alone.
 Two matching histories stop startup. An incomplete match grants no ownership.
 Normal slot selection and your existing protection settings still apply.
 

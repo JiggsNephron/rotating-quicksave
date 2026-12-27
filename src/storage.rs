@@ -158,14 +158,14 @@ pub fn choose(slots: &[(u8,Slot)]) -> Option<u8> {
     slots.iter().filter_map(|(s,r)| match r { Slot::Ours(r)=>Some((*s,r.sequence)), _=>None }).min_by_key(|x|x.1).map(|x|x.0)
 }
 
-#[cfg(test)] mod tests {
+#[cfg(test)] pub(crate) mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64,Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
-    struct Temp(PathBuf);
-    impl Temp { fn new()->Self { let p=std::env::temp_dir().join(format!("quicksave-ring-test-{}-{}",std::process::id(),NEXT.fetch_add(1,Ordering::Relaxed))); fs::create_dir(&p).unwrap(); Self(p) } }
+    pub(crate) struct Temp(pub(crate) PathBuf);
+    impl Temp { pub(crate) fn new()->Self { let p=std::env::temp_dir().join(format!("quicksave-ring-test-{}-{}",std::process::id(),NEXT.fetch_add(1,Ordering::Relaxed))); fs::create_dir(&p).unwrap(); Self(p) } }
     impl Drop for Temp { fn drop(&mut self) { let _=fs::remove_dir_all(&self.0); } }
-    fn version(root:&Path,slot:u8,n:&str) {
+    pub(crate) fn version(root:&Path,slot:u8,n:&str) {
         let d=container(root,slot).join(n); fs::create_dir_all(&d).unwrap();
         let mut bytes=Vec::new(); for s in [name(slot),"test".into(),"0".into()] { bytes.extend((s.len() as u32).to_le_bytes()); bytes.extend(s.as_bytes()); }
         fs::write(d.join("manifest"),bytes).unwrap(); fs::write(d.join("0"),b"payload").unwrap();

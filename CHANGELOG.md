@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.12
+
+- Added support for Tequila Native 0.7.2.
+
 ## v0.1.11
 
 - Added compatibility for LarpMoreBetter (LMB) Native, targeting 0.9.0 and later.

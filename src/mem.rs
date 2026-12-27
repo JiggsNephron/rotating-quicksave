@@ -105,20 +105,26 @@ fn pe_identity(base: u64) -> Option<(u32, Option<CodeView>)> {
 // appends five sections. Accept only the observed layout, never arbitrary
 // oversized images. The CodeView and individual function checks still apply.
 const LMB_SIZE: u32 = 0x0b54_5000;
-fn lmb_layout(base: u64) -> Option<()> {
+const TEQUILA_SIZE: u32 = 0x0b07_3000;
+fn native_layout(base: u64, tequila: bool) -> Option<()> {
     let pe = base + u64::from(read::<u32>(base + 0x3c)?);
-    if read::<u16>(pe + 6)? != 15 { return None; }
+    if read::<u16>(pe + 6)? != (if tequila { 12 } else { 15 }) { return None; }
     let table = pe + 24 + u64::from(read::<u16>(pe + 20)?);
-    for (index, name, rva) in [
+    let common = [
         (0u64, b".text\0\0\0", 0x1000),
         (1, b".rdata\0\0", 0x05f4_1000),
         (2, b".data\0\0\0", 0x067e_2000),
+    ];
+    let extra: &[(u64, &[u8; 8], u32)] = if tequila {
+        &[(10, b".pcdata\0", crate::gd::SIZE_OF_IMAGE), (11, b".pctext\0", 0x0b07_2000)]
+    } else { &[
         (10, b".nvbc\0\0\0", crate::gd::SIZE_OF_IMAGE),
         (11, b".nvid\0\0\0", 0x0b0e_e000),
         (12, b".nvi\0\0\0\0", 0x0b0f_6000),
         (13, b".nvpd\0\0\0", 0x0b0f_c000),
         (14, b".nvsr\0\0\0", 0x0b46_c000),
-    ] {
+    ] };
+    for (index, name, rva) in common.into_iter().chain(extra.iter().copied()) {
         let section = table + index * 40;
         if read::<[u8; 8]>(section)? != *name || read::<u32>(section + 12)? != rva {
             return None;
@@ -129,8 +135,8 @@ fn lmb_layout(base: u64) -> Option<()> {
 
 pub(crate) fn matches_supported_build(base: u64) -> Option<GameImage> {
     let (size, cv) = pe_identity(base)?;
-    if size == LMB_SIZE {
-        lmb_layout(base)?;
+    if matches!(size, LMB_SIZE | TEQUILA_SIZE) {
+        native_layout(base, size == TEQUILA_SIZE)?;
     } else if size != crate::gd::SIZE_OF_IMAGE {
         return None;
     }
@@ -220,7 +226,7 @@ mod tests {
         assert!(!h.is_null(), "failed to map QUICKSAVE_TEST_IMAGE");
         let base = (h as u64) & !3;
         let img = matches_supported_build(base).expect("build 1.0.2.1 should match");
-        assert!(matches!(pe_identity(img.base).unwrap().0, crate::gd::SIZE_OF_IMAGE | LMB_SIZE));
+        assert!(matches!(pe_identity(img.base).unwrap().0, crate::gd::SIZE_OF_IMAGE | LMB_SIZE | TEQUILA_SIZE));
         let (t0, t1) = text_range(base).expect(".text section should exist");
         assert!(t1 > t0);
         let story_save_code = read_bytes(

@@ -56,6 +56,74 @@ fn candidate(path: &Path) -> Option<History> {
     Some(History { slots, records })
 }
 
+// Some importers reset modification times. Only consult the known VODKA
+// provider, never a path read from a state file.
+fn verified_copy(path: &Path, root: &Path, history: &mut History) -> Option<()> {
+    let roaming = PathBuf::from(std::env::var_os("APPDATA")?);
+    let source = storage::resolve(&roaming.join("app.skuza.vodka/data/7952987A/saves")).ok()?;
+    if source == root || state_path(path.parent()?, &source) != path { return None; }
+    verify_records(&source, root, history).ok()?
+}
+
+fn verify_records(source: &Path, root: &Path, history: &mut History) -> io::Result<Option<()>> {
+    if !history.matches(source)? { return Ok(None); }
+    let mut records = history.records.clone();
+    for (&slot, record) in &mut records {
+        let Some(before) = storage::snapshot(root, slot)? else { return Ok(None) };
+        if !same_tree(&storage::container(source,slot), &storage::container(root,slot), 1)?
+            || storage::snapshot(root,slot)? != Some(before) { return Ok(None); }
+        record.fingerprint = before;
+    }
+    if !history.matches(source)? { return Ok(None); }
+    history.records = records;
+    Ok(Some(()))
+}
+
+fn same_tree(a: &Path, b: &Path, depth: u8) -> io::Result<bool> {
+    use std::os::windows::fs::MetadataExt;
+    let x = fs::symlink_metadata(a)?;
+    let y = fs::symlink_metadata(b)?;
+    if (x.file_attributes() | y.file_attributes()) & 0x400 != 0 { return Ok(false); }
+    if x.is_file() && y.is_file() {
+        return Ok(x.len() == y.len() && x.len() <= 32*1024*1024 && fs::read(a)? == fs::read(b)?);
+    }
+    if !x.is_dir() || !y.is_dir() || depth > 2 { return Ok(false); }
+    let names = |p: &Path| -> io::Result<std::collections::BTreeSet<_>> {
+        fs::read_dir(p)?.map(|e| e.map(|e| e.file_name())).collect()
+    };
+    let entries = names(a)?;
+    if entries != names(b)? { return Ok(false); }
+    for name in entries {
+        if !same_tree(&a.join(&name), &b.join(&name), depth+1)? { return Ok(false); }
+    }
+    Ok(true)
+}
+
+#[test]
+fn timestamp_change_requires_identical_contents() {
+    use crate::storage::tests::{Temp, version};
+    let src = Temp::new();
+    let dst = Temp::new();
+    version(&src.0, 10, "v1");
+    version(&dst.0, 10, "v1");
+    let original = storage::snapshot(&src.0, 10).unwrap().unwrap();
+    let mut h = History {
+        slots: vec![10],
+        records: Ownership::from([(10, storage::Owned { fingerprint: original, sequence: 42 })]),
+    };
+    let blob = storage::container(&dst.0, 10).join("v1/0");
+    fs::write(&blob, b"changed").unwrap();
+    assert!(verify_records(&src.0, &dst.0, &mut h).unwrap().is_none());
+    assert_eq!(h.records[&10].fingerprint, original);
+    fs::write(&blob, b"payload").unwrap();
+    fs::File::options().write(true).open(&blob).unwrap()
+        .set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1234567890)).unwrap();
+    assert!(!h.matches(&dst.0).unwrap());
+    verify_records(&src.0, &dst.0, &mut h).unwrap().unwrap();
+    assert!(h.matches(&dst.0).unwrap());
+    assert_eq!(h.records[&10].sequence, 42);
+}
+
 fn discover(dir: &Path, root: &Path) -> io::Result<Option<History>> {
     let state = state_path(dir, root);
     if state.try_exists()? || state.with_extension("pool").try_exists()? { return Ok(None); }
@@ -66,12 +134,12 @@ fn discover(dir: &Path, root: &Path) -> io::Result<Option<History>> {
         let name = file.file_name();
         let name = name.to_string_lossy();
         if !name.starts_with("quicksave-ring-") || !name.ends_with(".state") || !file.file_type()?.is_file() { continue; }
-        let Some(history) = candidate(&file.path()) else { continue };
+        let Some(mut history) = candidate(&file.path()) else { continue };
         match history.matches(root) {
-            Ok(false) => continue,
+            Ok(false) if verified_copy(&file.path(), root, &mut history).is_none() => continue,
             Err(e) => { incomplete = Some(e); continue; }
-            Ok(true) if matched.is_some() => return Err(io::Error::other("multiple matching rotations; keep just one matching .state/.pool pair in mods")),
-            Ok(true) => matched = Some(history),
+            Ok(_) if matched.is_some() => return Err(io::Error::other("multiple matching rotations; keep just one matching .state/.pool pair in mods")),
+            Ok(_) => matched = Some(history),
         }
     }
     if matched.is_none() && let Some(e) = incomplete { return Err(e); }

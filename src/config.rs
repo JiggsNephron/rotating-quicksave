@@ -151,6 +151,21 @@ fn automatic_save_directory(host: &Path, env: impl Fn(&str) -> Option<std::ffi::
     let exe = host.file_name().and_then(|n| n.to_str()).unwrap_or("");
     if exe.eq_ignore_ascii_case("vodka.exe") {
         Ok(required("APPDATA")?.join("app.skuza.vodka/data/7952987A/saves"))
+    } else if exe.eq_ignore_ascii_case("tequila.exe") {
+        // Native inherits Tequila's chosen data directory. Classic can also
+        // use an existing portable folder beside the executable.
+        let data = if let Some(data) = variable("LARP_DATA_DIR") {
+            data
+        } else {
+            let dir = host.parent().filter(|p| p.is_absolute())
+                .ok_or("Tequila install path unavailable; set save_directory explicitly")?;
+            if dir.file_name().and_then(|n| n.to_str()).is_some_and(|s| s.eq_ignore_ascii_case("native")) {
+                return Err("Tequila Native did not provide LARP_DATA_DIR; set save_directory explicitly".into());
+            }
+            let portable = dir.join("data");
+            if portable.is_dir() { portable } else { required("LOCALAPPDATA")?.join("larp/data") }
+        };
+        Ok(data.join("7952987A/saves"))
     } else if exe.eq_ignore_ascii_case("larp.exe") {
         let data = match variable("LARP_DATA_DIR") {
             Some(data) => data,
@@ -178,6 +193,25 @@ fn automatic_save_directory(host: &Path, env: impl Fn(&str) -> Option<std::ffi::
         let vars = [("LOCALAPPDATA", "C:/Local"), ("LARP_DATA_DIR", " \"\" ")];
         assert_eq!(discover("larp.exe", &vars).unwrap(), PathBuf::from("C:/Local/larp/data/7952987A/saves"));
         assert_eq!(discover("larp.exe", &[("LARP_DATA_DIR", " \"D:/My saves\" ")]).unwrap(), PathBuf::from("D:/My saves/7952987A/saves"));
+    }
+    #[test] fn tequila_uses_launcher_data_for_both_executables() {
+        let vars = [("APPDATA","C:/Roaming"),("LOCALAPPDATA","C:/Local"),("LARP_DATA_DIR"," \"D:/Tequila data\" ")];
+        for host in ["F:/Tequila/TEQUILA.EXE","F:/Tequila/native/tequila.exe"] {
+            assert_eq!(discover(host,&vars).unwrap(),PathBuf::from("D:/Tequila data/7952987A/saves"));
+        }
+        assert!(discover("F:/Tequila/native/tequila.exe",&vars[..2]).is_err());
+        assert_eq!(save_directory("D:/Manual/saves",Path::new("tequila.exe")).unwrap(),PathBuf::from("D:/Manual/saves"));
+    }
+    #[test] fn tequila_classic_portable_and_local_defaults() {
+        let dir=std::env::temp_dir().join(format!("quick-tequila-{}",std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let host=dir.join("tequila.exe");
+        let vars=[("LOCALAPPDATA","C:/Local"),("LARP_DATA_DIR"," ")];
+        assert_eq!(discover(host.to_str().unwrap(),&vars).unwrap(),PathBuf::from("C:/Local/larp/data/7952987A/saves"));
+        std::fs::create_dir(dir.join("data")).unwrap();
+        assert_eq!(discover(host.to_str().unwrap(),&vars).unwrap(),dir.join("data/7952987A/saves"));
+        std::fs::remove_dir(dir.join("data")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
     #[test] fn missing_configuration_never_falls_back_to_other_runtime() {
         assert!(discover("larp.exe", &[("APPDATA", "C:/Roaming")]).is_err());

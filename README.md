@@ -1,10 +1,11 @@
 # Rotating Quicksave
 
-**F6 quicksave and optional timed autosave for VODKA, LarpCity and LarpMoreBetter (LMB) Native, with a rotating save history.**
+**F6 quicksave and optional timed autosave for VODKA, LarpCity, LarpMoreBetter (LMB) Native and Tequila Native, with a rotating save history.**
 Windows x64 · build 1.0.2.1.
 
-**LMB Native (0.9.0+)** — Tested in-game on **0.9.1** with numbered save
-labels and F6 rotation. Other versions require the same native executable layout.
+**Tequila Native 0.7.2** is supported from **v0.1.12**.
+
+**LMB Native (0.9.0+)** was tested on **0.9.1**. Other versions require the same native executable layout.
 
 [Download](https://github.com/JiggsNephron/rotating-quicksave/releases/latest)
 · [Settings](CONFIGURATION.md)
@@ -26,14 +27,15 @@ labels and F6 rotation. Other versions require the same native executable layout
 The game's normal autosave remains controlled by its own setting.
 Uses the normal story-save system.
 
-## Install — VODKA, LarpCity and LMB Native
+## Install
 
 1. Close the game and back up your active `data/7952987A` folder, including both
    `saves` and `storage`.
 2. Download and extract the **win64 ZIP** from [Releases](https://github.com/JiggsNephron/rotating-quicksave/releases/latest).
 3. Copy `quicksave_ring.dll`, `quicksave_ring.ini` and `quicksave_ring.wav` into
    the `mods` folder beside `vodka.exe` for **VODKA** or beside `larp.exe`
-   for **LarpCity** and **LMB Native**.
+   for **LarpCity** and **LMB Native**. For **Tequila Native**, use the
+   top-level `mods` folder beside `tequila-launcher.exe`.
 4. Load your story and press **F6** in free roam. Autosave is off until enabled
    in the INI. Create a normal story save first if this is a new playthrough.
 
@@ -45,10 +47,11 @@ The confirmation chime follows a completed save write. Details are recorded in
 
 <a id="larpcity"></a>
 
-## VODKA, LarpCity and LMB Native save folders
+## VODKA, LarpCity, LMB Native and Tequila save folders
 
 With `save_directory = auto`, Quicksave selects the active runtime's save folder.
 
+- **Tequila Native** uses the launcher's `LARP_DATA_DIR`. Leave `save_directory = auto` enabled.
 - **VODKA:** `%APPDATA%\app.skuza.vodka\data\7952987A\saves`.
 - **LarpCity:** `%LARP_DATA_DIR%\7952987A\saves` when set; otherwise
   `%LOCALAPPDATA%\larp\data\7952987A\saves`.
